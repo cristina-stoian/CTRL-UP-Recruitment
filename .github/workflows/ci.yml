@@ -63,3 +63,32 @@ jobs:
           test -f dist/api/candidates/register.php
           test -f dist/api/privacy-terms.json
           echo "Build validation successful"
+
+      - name: Simulate Hostinger deployment
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          chmod 600 ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/known_hosts
+
+          rsync -av \
+            --dry-run \
+            --itemize-changes \
+            --delete \
+            --exclude='/.htaccess' \
+            --exclude='/.htpasswd' \
+            --exclude='/.well-known/' \
+            -e "ssh -i $HOME/.ssh/deploy_key -p $SSH_PORT -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes" \
+            dist/ \
+            "$SSH_USER@$SSH_HOST:domains/ctrl-up.ro/public_html/"
