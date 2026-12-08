@@ -1,0 +1,91 @@
+.knowledge-bloom {
+  --bloom-cycle: 8.2s;
+  --bloom-ease: cubic-bezier(.37, 0, .63, 1);
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 390px;
+  margin-inline: auto;
+}
+
+.knowledge-bloom__art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.knowledge-bloom__book {
+  animation: bloom-book var(--bloom-cycle) var(--bloom-ease) infinite;
+}
+
+.knowledge-bloom__page {
+  animation: bloom-page var(--bloom-cycle) var(--bloom-ease) infinite;
+}
+
+.knowledge-bloom__open,
+.knowledge-bloom__spread {
+  transform: none;
+  transition: transform 620ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.knowledge-bloom__icon {
+  animation: bloom-rise var(--bloom-cycle) var(--bloom-ease) var(--bloom-delay) infinite backwards;
+}
+
+.knowledge-bloom__glyph {
+  fill: none;
+  stroke: var(--dark);
+  stroke-opacity: .82;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.knowledge-bloom__spark {
+  fill: none;
+  stroke: #FF7900;
+  stroke-width: 1.05;
+  stroke-linejoin: round;
+  opacity: .35;
+  animation: bloom-spark var(--bloom-cycle) ease-in-out infinite;
+}
+
+.knowledge-bloom__spark--right { animation-delay: -.6s; }
+
+@keyframes bloom-book {
+  0%, 100% { transform: translateY(2px) scale(.99); }
+  46%, 55% { transform: translateY(-4px) scale(1.012); }
+}
+
+@keyframes bloom-page {
+  0%, 100% { rotate: calc(var(--page-side) * 2.5deg); }
+  47%, 56% { rotate: calc(var(--page-side) * -2.5deg); }
+}
+
+@keyframes bloom-rise {
+  0%, 100% { transform: translateY(34px) scale(.93); }
+  43% { transform: translateY(-5px) scale(1); }
+  62% { transform: translateY(-1px) scale(1); }
+}
+
+@keyframes bloom-spark {
+  0%, 23%, 79%, 100% { opacity: 0; }
+  43%, 58% { opacity: .62; }
+}
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .knowledge-bloom:hover .knowledge-bloom__open { transform: rotate(calc(var(--page-side) * -4deg)); }
+  .knowledge-bloom:hover .knowledge-bloom__spread { transform: translate(var(--bloom-spread), -7px); }
+}
+
+@media (max-width: 760px) {
+  .knowledge-bloom { max-width: 310px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knowledge-bloom__book,
+  .knowledge-bloom__page,
+  .knowledge-bloom__icon,
+  .knowledge-bloom__spark { animation: none; }
+}

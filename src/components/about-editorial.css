@@ -1,0 +1,47 @@
+.about-shortcut {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 7vw, 6rem);
+}
+.about-shortcut h2, .about-manifesto h2 { font-size: clamp(2.2rem, 4vw, 3.65rem); line-height: 1.08; }
+.about-shortcut h2 { max-width: 13ch; }
+.about-shortcut dl { margin: clamp(1.6rem, 3vw, 2.4rem) 0; }
+.about-shortcut dt { color: #795399; font-weight: 700; font-size: clamp(1.15rem, 1.8vw, 1.45rem); letter-spacing: -.035em; }
+.about-shortcut dt ~ dt { color: #516e44; margin-top: 1.1rem; }
+.about-shortcut dd { margin: .2rem 0 0; max-width: 43ch; color: var(--gray); }
+.shortcut-signoff { color: var(--orange-dark); }
+.shortcut-sculpture { width: 100%; max-width: 520px; justify-self: center; display: block; font-family: 'Plus Jakarta Sans', Inter, sans-serif; }
+.ceramic-key--lavender {
+  --face-light: var(--lilac); --face-mid: #d7c6ea; --wall-light: #ccbdda; --wall-mid: #baaaca; --wall-dark: #9785ab; --legend: #594769;
+}
+.ceramic-key--sage {
+  --face-light: var(--card-green); --face-mid: #c4d7b6; --wall-light: #b6cba8; --wall-mid: #a4bb94; --wall-dark: #869b78; --legend: #40583c;
+}
+.about-manifesto { background: color-mix(in srgb, var(--lilac) 80%, var(--cream)); }
+.manifesto-layout { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(2.2rem, 6vw, 6rem); }
+.manifesto-intro h2 { max-width: 13ch; }
+.about-manifesto ol { list-style: none; margin: 0; padding: 0; }
+.about-manifesto li { display: grid; grid-template-columns: auto 1fr; gap: clamp(1rem, 2vw, 2rem); align-items: baseline; border-top: 1px solid #86749445; padding-block: clamp(1.1rem, 2.5vw, 2.1rem); }
+.about-manifesto li:last-child { border-bottom: 1px solid #86749445; }
+.about-manifesto li span { color: #665971; font-size: .79rem; letter-spacing: .07em; font-variant-numeric: tabular-nums; }
+.about-manifesto li p { font: 500 clamp(1.25rem, 2.25vw, 1.95rem)/1.35 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -.035em; color: #5e5268; }
+.about-manifesto li strong { color: #302836; font-weight: 750; }
+@media (max-width: 720px) {
+  .about-shortcut, .manifesto-layout { grid-template-columns: minmax(0, 1fr); }
+  .shortcut-sculpture { max-width: 360px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shortcut-keypress { animation: shortcut-ctrl 10s cubic-bezier(.44,.07,.29,1) infinite; }
+  .ceramic-key--sage .shortcut-keypress { animation-name: shortcut-arrow; }
+  .about-manifesto .manifesto-revealed p { animation: manifesto-enter .8s ease-out backwards; }
+}
+@keyframes shortcut-ctrl {
+  0%, 12%, 32%, 62%, 85%, 100% { transform: translateY(0); }
+  21%, 24%, 72%, 76% { transform: translateY(8px); }
+}
+@keyframes shortcut-arrow {
+  0%, 34%, 55%, 62%, 85%, 100% { transform: translateY(0); }
+  43%, 46%, 72%, 76% { transform: translateY(8px); }
+}
+@keyframes manifesto-enter { from { opacity: .64; transform: translateY(6px); } }

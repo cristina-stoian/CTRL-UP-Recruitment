@@ -1,0 +1,584 @@
+{
+  "hiring-request": {
+    "classification": "HIRING_REQUEST",
+    "title": "Submit a hiring request.",
+    "button": "Submit hiring request",
+    "groups": [
+      {
+        "title": "Contact details",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Full name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "company",
+            "label": "Company name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "Business email",
+            "type": "email",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Phone number",
+            "type": "tel",
+            "required": false
+          }
+        ]
+      },
+      {
+        "title": "The vacancy",
+        "fields": [
+          {
+            "name": "position",
+            "label": "Position title",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "vacancies",
+            "label": "Number of vacancies",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "seniority",
+            "label": "Seniority level",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Junior",
+              "Mid-level",
+              "Senior",
+              "Lead",
+              "Executive",
+              "Open"
+            ]
+          },
+          {
+            "name": "employment",
+            "label": "Employment type",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Permanent",
+              "B2B",
+              "Fixed-term"
+            ]
+          },
+          {
+            "name": "arrangement",
+            "label": "Work arrangement",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Remote",
+              "Hybrid",
+              "On-site"
+            ]
+          },
+          {
+            "name": "location",
+            "label": "Job location",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "skills",
+            "label": "Required technical skills",
+            "type": "textarea",
+            "required": false
+          },
+          {
+            "name": "experience",
+            "label": "Required professional experience",
+            "type": "textarea",
+            "required": false
+          },
+          {
+            "name": "budget",
+            "label": "Salary budget or range",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "currency",
+            "label": "Currency",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "basis",
+            "label": "Compensation basis",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Gross",
+              "Net"
+            ]
+          },
+          {
+            "name": "timeline",
+            "label": "Expected hiring timeline",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "document",
+            "label": "Job description attachment",
+            "type": "file",
+            "required": false
+          },
+          {
+            "name": "additional",
+            "label": "Additional information",
+            "type": "textarea",
+            "required": false
+          }
+        ]
+      }
+    ]
+  },
+  "request-proposal": {
+    "classification": "COMMERCIAL_PROPOSAL",
+    "title": "Request a commercial proposal.",
+    "button": "Request proposal",
+    "groups": [
+      {
+        "title": "Contact details",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Full name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "company",
+            "label": "Company name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "Business email",
+            "type": "email",
+            "required": true
+          },
+          {
+            "name": "role",
+            "label": "Job title",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "website",
+            "label": "Company website",
+            "type": "url",
+            "required": false
+          }
+        ]
+      },
+      {
+        "title": "Recruitment needs",
+        "fields": [
+          {
+            "name": "support",
+            "label": "Type of recruitment support required",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Single-position recruitment",
+              "Multiple-position recruitment",
+              "Ongoing recruitment support",
+              "Specialised technical recruitment",
+              "Leadership recruitment",
+              "Exploring available options"
+            ]
+          },
+          {
+            "name": "volume",
+            "label": "Estimated hiring volume",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "areas",
+            "label": "Areas of recruitment interest",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "timeline",
+            "label": "Expected hiring timeline",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "challenges",
+            "label": "Current recruitment challenges",
+            "type": "textarea",
+            "required": false
+          },
+          {
+            "name": "requirements",
+            "label": "Additional commercial requirements",
+            "type": "textarea",
+            "required": false
+          }
+        ]
+      }
+    ]
+  },
+  "partnership": {
+    "classification": "RECRUITMENT_PARTNERSHIP",
+    "title": "Become a recruitment partner.",
+    "button": "Explore partnership",
+    "groups": [
+      {
+        "title": "Contact details",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Full name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "company",
+            "label": "Company name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "Business email",
+            "type": "email",
+            "required": true
+          },
+          {
+            "name": "role",
+            "label": "Job title",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "website",
+            "label": "Company website",
+            "type": "url",
+            "required": false
+          }
+        ]
+      },
+      {
+        "title": "Your organisation",
+        "fields": [
+          {
+            "name": "size",
+            "label": "Company size",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "industry",
+            "label": "Industry",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "volume",
+            "label": "Estimated annual hiring volume",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "specialisations",
+            "label": "Recruitment specialisations of interest",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "challenges",
+            "label": "Current recruitment challenges",
+            "type": "textarea",
+            "required": false
+          },
+          {
+            "name": "model",
+            "label": "Existing recruitment model",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "collaboration",
+            "label": "Preferred type of collaboration",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "additional",
+            "label": "Additional information",
+            "type": "textarea",
+            "required": false
+          }
+        ]
+      }
+    ]
+  },
+  "talent-network": {
+    "classification": "TALENT_NETWORK",
+    "title": "Join our Talent Network.",
+    "button": "Join our Talent Network",
+    "groups": [
+      {
+        "title": "About you",
+        "fields": [
+          {
+            "name": "firstName",
+            "label": "First name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "lastName",
+            "label": "Last name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "email",
+            "label": "Email address",
+            "type": "email",
+            "required": true
+          },
+          {
+            "name": "phone",
+            "label": "Phone number",
+            "type": "tel",
+            "required": false
+          },
+          {
+            "name": "linkedin",
+            "label": "LinkedIn profile URL",
+            "type": "url",
+            "required": false
+          },
+          {
+            "name": "location",
+            "label": "Current city and country",
+            "type": "text",
+            "required": false
+          }
+        ]
+      },
+      {
+        "title": "Professional experience",
+        "fields": [
+          {
+            "name": "role",
+            "label": "Current or most recent job title",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "industry",
+            "label": "Current industry",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "specialisations",
+            "label": "Professional specialisation",
+            "type": "multi",
+            "required": false,
+            "options": [
+              "Software Engineering",
+              "Infrastructure & Networking",
+              "Cloud & Cybersecurity",
+              "Project & Program Management",
+              "Business Analysis & Product",
+              "Technical Delivery & Leadership",
+              "Other / Career transition"
+            ]
+          },
+          {
+            "name": "years",
+            "label": "Relevant years of experience",
+            "type": "years",
+            "required": false
+          },
+          {
+            "name": "skills",
+            "label": "Technical skills and technologies",
+            "type": "textarea",
+            "required": false
+          },
+          {
+            "name": "certifications",
+            "label": "Professional certifications",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "languages",
+            "label": "Languages and proficiency levels",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "portfolio",
+            "label": "Portfolio or GitHub URL",
+            "type": "url",
+            "required": false
+          }
+        ]
+      },
+      {
+        "title": "Career preferences",
+        "fields": [
+          {
+            "name": "desiredRole",
+            "label": "Desired job title",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "employment",
+            "label": "Preferred employment type",
+            "type": "multi",
+            "required": false,
+            "options": [
+              "Permanent",
+              "B2B",
+              "Fixed-term"
+            ]
+          },
+          {
+            "name": "arrangement",
+            "label": "Preferred working arrangement",
+            "type": "multi",
+            "required": false,
+            "options": [
+              "Remote",
+              "Hybrid",
+              "On-site"
+            ]
+          },
+          {
+            "name": "locations",
+            "label": "Preferred locations",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "relocate",
+            "label": "Willingness to relocate",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Yes",
+              "No",
+              "Open to discussion"
+            ]
+          },
+          {
+            "name": "availability",
+            "label": "Availability and notice period",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "compensation",
+            "label": "Expected compensation",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "currency",
+            "label": "Currency",
+            "type": "text",
+            "required": false
+          },
+          {
+            "name": "basis",
+            "label": "Compensation basis",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Gross",
+              "Net"
+            ]
+          },
+          {
+            "name": "period",
+            "label": "Compensation period",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Hourly",
+              "Daily",
+              "Monthly",
+              "Annual"
+            ]
+          },
+          {
+            "name": "priorities",
+            "label": "Career priorities",
+            "type": "multi",
+            "required": false,
+            "options": [
+              "Higher compensation",
+              "Career progression",
+              "Technical development",
+              "Leadership opportunities",
+              "Work-life balance",
+              "Remote flexibility",
+              "Career transition"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "CV and confirmation",
+        "fields": [
+          {
+            "name": "document",
+            "label": "CV upload",
+            "type": "file",
+            "required": false
+          },
+          {
+            "name": "additional",
+            "label": "Additional information",
+            "type": "textarea",
+            "required": false
+          },
+          {
+            "name": "retention",
+            "label": "Keep my profile for",
+            "type": "select",
+            "required": true,
+            "options": [
+              "3 months",
+              "6 months",
+              "12 months"
+            ]
+          },
+          {
+            "name": "consent",
+            "label": "I agree that CTRL-UP may keep my profile and contact me about relevant opportunities for the period selected.",
+            "type": "consent",
+            "required": true
+          }
+        ]
+      }
+    ]
+  }
+}

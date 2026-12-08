@@ -1,0 +1,483 @@
+================================================================================
+CTRL-UP RECRUITMENT - HOSTINGER DEPLOYMENT
+Corrected Package Upload Instructions
+================================================================================
+
+PACKAGE CONTENTS:
+- public_html.zip     → Extract to public_html/ (all public files, .htaccess included)
+- private-files.zip   → Extract to parent directory (~/ or /home/username/)
+- HOSTINGER_UPLOAD.txt → This file (remove after reading)
+
+================================================================================
+1. HOSTINGER DIRECTORY STRUCTURE
+================================================================================
+
+After deployment, your Hostinger account must have this exact structure:
+
+/home/username/
+├── public_html/              ← Shared hosting root (auto-created by Hostinger)
+│   ├── index.html
+│   ├── about.html
+│   ├── book-a-call.html
+│   ├── [other 10 HTML pages]
+│   ├── api/
+│   │   ├── .htaccess          [CRITICAL - enables /api/jobs → /api/jobs.php]
+│   │   ├── jobs.php
+│   │   ├── career-jobs.php
+│   │   ├── candidate-registration.php
+│   │   ├── booking.php
+│   │   ├── [other 7 PHP endpoints]
+│   │   └── privacy-terms.json
+│   ├── assets/
+│   │   ├── main-*.js          [minified React app ~382 KB]
+│   │   ├── main-*.css         [minified styles ~96 KB]
+│   │   └── ebook-cover-*.png  [3 optimized images ~6.3 MB total]
+│   ├── resources/
+│   │   ├── documents/
+│   │   └── presentations/
+│   ├── favicon.svg
+│   ├── robots.txt
+│   ├── sitemap.xml
+│   └── enquiry-fields.json
+│
+├── ctrlup-config.php          [CRITICAL - private config, NOT in public_html]
+├── ctrlup-data/               [CRITICAL - private storage, NOT in public_html]
+│   ├── recruitment/
+│   │   └── submissions.db     [Auto-created by PHP - SQLite]
+│   ├── jooble-cache/          [Auto-created - job listings cache]
+│   └── cv-sharing/            [Auto-created - CV analysis logs]
+│
+├── vendor/                    [Composer autoload: PHPMailer, Google API Client]
+├── booking-reminders.php      [Cron job script]
+├── career-maintenance.php     [Cron job script]
+├── recruitment-maintenance.php [Cron job script]
+├── purge-cv-consents.php      [Cron job script]
+├── composer.json              [PHP dependency manifest]
+└── composer.lock              [PHP dependency lock file]
+
+CRITICAL: Hostinger's public_html, ctrlup-config.php, and ctrlup-data/ MUST be siblings
+(all in /home/username/), not nested. The PHP code expects: dirname(__DIR__, 2) = /home/username
+
+================================================================================
+2. UPLOAD PROCEDURE
+================================================================================
+
+STEP 1: Upload Public Files
+─────────────────────────────
+Method A: Hostinger File Manager (GUI)
+  1. Log in to Hostinger → Hosting → File Manager
+  2. Navigate to public_html/
+  3. Upload public_html.zip
+  4. Right-click public_html.zip → Extract
+  5. Delete public_html.zip after extraction
+  6. Verify: index.html and /api/ directory are visible
+
+Method B: SSH/SFTP (Faster for large packages)
+  1. ssh username@hosting.hostinger.com
+  2. cd public_html && rm -f index.html [other files]
+  3. scp public_html.zip username@hosting.hostinger.com:~/public_html/
+  4. ssh username@hosting.hostinger.com
+  5. cd public_html && unzip -q public_html.zip && rm public_html.zip
+  6. Verify: ls -la api/.htaccess (must show .htaccess is present)
+
+STEP 2: Upload Private Files
+─────────────────────────────
+  1. scp private-files.zip username@hosting.hostinger.com:~/
+  2. ssh username@hosting.hostinger.com
+  3. cd ~ && unzip -q private-files.zip && rm private-files.zip
+  4. Verify correct placement:
+     - ls -la ~/ctrlup-config.example.php
+     - ls -la ~/vendor/autoload.php
+     - ls -la ~/booking-reminders.php
+
+STEP 3: Set Directory Permissions
+──────────────────────────────────
+SSH into Hostinger:
+  chmod 755 ~/ ~/public_html ~/public_html/api ~/public_html/assets
+  chmod 700 ~/ctrlup-data ~/vendor
+
+STEP 4: Create Production Configuration
+────────────────────────────────────────
+  1. SSH: cd ~ && cp ctrlup-config.example.php ctrlup-config.php
+  2. Edit ~/ctrlup-config.php:
+     - Replace 'REPLACE_WITH_ANTHROPIC_API_KEY' (disable CV analysis for now)
+     - Replace 'REPLACE_WITH_RANDOM_PRIVATE_SALT' with: 
+       php -r "echo bin2hex(random_bytes(32));"
+     - Set 'candidate_privacy_approved' => false (disable registration)
+     - Set all booking settings to false (disable booking)
+     - Set 'cal_event_path' => '' (empty - booking disabled)
+     - Set 'cal_webhook_secret' => '' (empty - booking disabled)
+     - Configure SMTP (see below)
+     - Keep 'composer_autoload' => __DIR__ . '/vendor/autoload.php'
+     - Keep 'data_dir' => dirname(__DIR__) . '/ctrlup-data'
+
+SMTP CONFIGURATION (from Hostinger):
+  Login to Hostinger Control Panel → Email → Your Email Account → SMTP Settings
+  Copy these exact values into ctrlup-config.php 'smtp' array:
+  [
+    'host' => 'smtp.hostinger.com',
+    'port' => 465,
+    'encryption' => 'smtps',
+    'username' => '[your-full-email@domain.com]',
+    'password' => '[your-SMTP-password]',
+  ]
+
+================================================================================
+3. CONFIGURATION ENVIRONMENT VARIABLES
+================================================================================
+
+Hostinger uses .htaccess or php.ini for environment variables. Create via SSH:
+  
+  cd ~ && php -r "
+  \$vars = [
+    'CTRLUP_CONFIG_PATH' => realpath(getcwd()) . '/ctrlup-config.php',
+    'CTRLUP_JOOBLE_REGISTRATION_ENABLED' => '0',
+    'CTRLUP_CANDIDATE_DATA_DIR' => realpath(getcwd()) . '/ctrlup-data/candidates',
+    'CTRLUP_CANDIDATE_HASH_SALT' => '',  // Will be in ctrlup-config.php
+    'CTRLUP_CANDIDATE_RETENTION_DAYS' => '30',
+    'CTRLUP_CANDIDATE_PRIVACY_VERSION' => '',
+    'CTRLUP_CANDIDATE_ORIGINS' => 'https://ctrl-up.ro,https://www.ctrl-up.ro',
+    'JOOBLE_API_KEY' => 'REPLACE_WITH_JOOBLE_API_KEY',
+    'JOOBLE_CACHE_DIR' => realpath(getcwd()) . '/ctrlup-data/jooble-cache',
+    'JOOBLE_CACHE_TTL_SECONDS' => '3600',
+  ];
+  echo 'Environment variables configured: ' . count(\$vars) . ' variables\n';
+  "
+
+Alternatively, add to public_html/.htaccess or php.ini on Hostinger (via File Manager):
+  SetEnv CTRLUP_JOOBLE_REGISTRATION_ENABLED 0
+  SetEnv CTRLUP_CANDIDATE_RETENTION_DAYS 30
+
+================================================================================
+4. DATABASE AND DATA DIRECTORIES (Auto-Created)
+================================================================================
+
+These are auto-created by PHP on first use. SSH verification:
+  
+  ssh username@hosting.hostinger.com
+  cd ~
+  mkdir -p ctrlup-data/recruitment ctrlup-data/jooble-cache ctrlup-data/cv-sharing
+  chmod 700 ctrlup-data
+
+SQLite databases auto-initialize in:
+  - ~/ctrlup-data/recruitment/submissions.db    (booking, enquiries, registrations)
+  - ~/ctrlup-data/security/rate-limits.sqlite   (rate limiting)
+
+NOTE: If ctrlup-data already exists on Hostinger, DO NOT delete it.
+      Existing data will be preserved. PHP will only create missing tables.
+
+================================================================================
+5. REQUIRED PHP CONFIGURATION
+================================================================================
+
+SSH into Hostinger and verify:
+  php -v
+  php -m | grep -E "^(json|pdo|sqlite|curl|openssl|zip|fileinfo)$"
+
+REQUIRED:
+  - PHP 8.1+ (Hostinger default)
+  - JSON extension (enabled by default)
+  - PDO SQLite (enabled by default)
+  - cURL (enabled by default)
+  - OpenSSL (enabled by default)
+
+If any extension is missing:
+  1. Hostinger Control Panel → PHP/Modules
+  2. Enable missing extensions
+  3. Wait 5 minutes for restart
+
+================================================================================
+6. CRON JOBS (Scheduled Maintenance)
+================================================================================
+
+Add these Cron jobs via Hostinger Control Panel:
+
+  Hostinger → Hosting → Cron Jobs → Add Cron Job
+
+JOB 1 - Booking Reminders (Every day at 06:00 UTC)
+  Minute: 0
+  Hour: 6
+  Day of Month: *
+  Month: *
+  Day of Week: *
+  Command: php /home/username/booking-reminders.php
+  Email: [your-admin-email]
+
+JOB 2 - Career Maintenance (Every day at 03:00 UTC)
+  Minute: 0
+  Hour: 3
+  Day of Month: *
+  Month: *
+  Day of Week: *
+  Command: php /home/username/career-maintenance.php
+  Email: [your-admin-email]
+
+JOB 3 - Recruitment Maintenance (Every day at 04:00 UTC)
+  Minute: 0
+  Hour: 4
+  Day of Month: *
+  Month: *
+  Day of Week: *
+  Command: php /home/username/recruitment-maintenance.php
+  Email: [your-admin-email]
+
+JOB 4 - Purge CV Consents (Every day at 02:00 UTC)
+  Minute: 0
+  Hour: 2
+  Day of Month: *
+  Month: *
+  Day of Week: *
+  Command: php /home/username/purge-cv-consents.php
+  Email: [your-admin-email]
+
+NOTE: All times in UTC. Hostinger uses system cron, so test with:
+  ssh username@hosting.hostinger.com
+  php /home/username/booking-reminders.php
+
+================================================================================
+7. PRODUCTION VERIFICATION (Test All Features)
+================================================================================
+
+After upload, verify deployment:
+
+1. WEBSITE LOADS
+   curl -I https://ctrl-up.ro/
+   Expected: HTTP 200 (not 404 or 500)
+
+2. INDEX PAGE LOADS
+   curl -s https://ctrl-up.ro/index.html | head -5
+   Expected: Contains <html>, <title>, etc.
+
+3. STATIC ASSETS LOAD
+   curl -I https://ctrl-up.ro/assets/main-*.css
+   Expected: HTTP 200, Content-Type: text/css
+
+4. API ENDPOINTS ACCESSIBLE
+   curl -I https://ctrl-up.ro/api/jobs
+   Expected: HTTP 200 (not 404 or 403)
+
+5. JOBS ENDPOINT RETURNS JSON
+   curl -s https://ctrl-up.ro/api/jobs | head -c 50
+   Expected: Starts with {"status":"unconfigured"...} (Jooble key not set)
+
+6. CV ANALYSIS DISABLED
+   curl -s -X POST https://ctrl-up.ro/api/analyze-cv \
+     -F "cv=@test.pdf" | grep -o "unavailable"
+   Expected: Contains "unavailable" (feature disabled until API key added)
+
+7. CANDIDATE REGISTRATION DISABLED
+   curl -s https://ctrl-up.ro/api/jobs | grep -o '"enabled":false'
+   Expected: Contains "enabled":false (registration disabled until approved)
+
+8. BOOKING STATUS
+   curl -s https://ctrl-up.ro/api/booking | grep -o "unavailable"
+   Expected: Contains "unavailable" (cal.com webhook not configured)
+
+9. ROBOTS.TXT PRODUCTION RULES
+   curl -s https://ctrl-up.ro/robots.txt
+   Expected: User-agent: *, Disallow: (site not indexed)
+
+10. SITEMAP.XML PRESENT
+    curl -s https://ctrl-up.ro/sitemap.xml | head -3
+    Expected: Contains <?xml version and <urlset>
+
+================================================================================
+8. PRODUCTION RESTRICTIONS (Verified Server-Side)
+================================================================================
+
+These features are DISABLED and enforced server-side. No manual configuration needed:
+
+CANDIDATE REGISTRATION
+  ├─ Environment: CTRLUP_JOOBLE_REGISTRATION_ENABLED = '0' (default)
+  ├─ Config: candidate_privacy_approved = false
+  ├─ Check: curl https://ctrl-up.ro/api/jobs | grep enabled
+  └─ Result: "registration":{"enabled":false} (server-side check at line 15, 43)
+
+CV ANALYSIS
+  ├─ Requires: ANTHROPIC_API_KEY set in ctrlup-config.php
+  ├─ Requires: anthropic_api_key not empty and no PUNE_AICI placeholder
+  ├─ Check: curl -X POST https://ctrl-up.ro/api/analyze-cv (empty form)
+  └─ Result: 503 "CV analysis is currently unavailable." (verify at line 29-32)
+
+BOOKING INTEGRATION
+  ├─ Requires: cal_event_path set (Cal.com public slug)
+  ├─ Requires: cal_webhook_secret set (32+ characters, secure)
+  ├─ Requires: booking_google_calendar/meet enabled in config
+  ├─ Check: curl https://ctrl-up.ro/api/booking
+  └─ Result: 503 "Scheduling is unavailable." (verify at line 11-12)
+
+PRODUCTION ANALYTICS
+  ├─ Robots.txt: Disallow: / (prevents indexing)
+  ├─ robots.txt check: curl https://ctrl-up.ro/robots.txt
+  └─ Expected: "User-agent: *, Disallow: /"
+
+PUBLIC FORMS CANNOT COLLECT DATA
+  ├─ Enquiries: privacy_policy() returns null → forms disabled
+  ├─ Check: curl https://ctrl-up.ro/api/enquiries (GET not allowed)
+  └─ Result: Enquiry form never submits without valid privacy policy
+  
+DATA SAFETY
+  ├─ All data written to ~/ctrlup-data/ (outside public_html)
+  ├─ SQLite databases never exposed to web
+  ├─ File permissions: 700 on ctrlup-data (PHP-only access)
+  └─ No .env file in public_html (config in private directory)
+
+================================================================================
+9. REQUIRED BLOCKERS TO UNLOCK FEATURES (Before Production Launch)
+================================================================================
+
+You must gather CREDENTIALS and CONFIGURATION before features work:
+
+BLOCKER 1 - Google OAuth Refresh Token (BOOKING)
+  Action: Follow GOOGLE_CALENDAR_SETUP.md in root repository
+  When ready, update ctrlup-config.php:
+    'booking_google_calendar' => true,
+    'booking_google_meet' => true,
+    'booking_hostinger_email' => true,
+    'cal_event_path' => 'your-cal-com-event-slug',
+    'cal_webhook_secret' => '[32+ char secret from Cal.com webhook]'
+
+BLOCKER 2 - Anthropic API Key (CV ANALYSIS)
+  Source: https://console.anthropic.com/keys
+  When ready, update ctrlup-config.php:
+    'anthropic_api_key' => 'sk-ant-...'
+
+BLOCKER 3 - Jooble API Key (CAREER GALLERY)
+  Source: https://www.jooble.org/api/job_search_api
+  When ready, update environment and ctrlup-config.php:
+    'JOOBLE_API_KEY' => '[your-jooble-api-key]'
+
+BLOCKER 4 - Privacy Policy & Legal Review (CANDIDATE DATA)
+  Action: Get legal review of privacy policy, data retention, transfers
+  When approved, update ctrlup-config.php:
+    'candidate_privacy_approved' => true,
+    'privacy_policy' => [
+      'approved_version' => '[date]',
+      'effective_date' => 'YYYY-MM-DD',
+      'controller' => '[company name]',
+      // ... other fields ...
+    ]
+
+BLOCKER 5 - Hostinger SMTP Credentials (EMAILS)
+  Source: Hostinger Control Panel → Email
+  When ready, update ctrlup-config.php 'smtp' array with real credentials
+
+================================================================================
+10. ROLLBACK PROCEDURE (If Deployment Fails)
+================================================================================
+
+Option A: Full Rollback (Remove all deployed files)
+─────────────────────────────────────────────────────
+  SSH into Hostinger:
+    cd public_html && rm -rf * .htaccess
+    cd ~ && rm -rf ctrlup-data vendor *.php composer.*
+  
+  Action: Upload backup ZIP archive OR redeploy from previous version
+
+Option B: Partial Rollback (Remove only PHP endpoints)
+─────────────────────────────────────────────────────
+  SSH: cd public_html/api && rm -f *.php .htaccess
+  Then re-upload api/ directory from backup
+
+Option C: Revert Configuration
+──────────────────────────────
+  SSH: cd ~ && cp ctrlup-config.php ctrlup-config.php.broken
+  Then restore previous ctrlup-config.php from backup:
+    cp ctrlup-config.php.backup ctrlup-config.php
+
+Option D: Database Rollback (Preserve website, reset data)
+──────────────────────────────────────────────────────────
+  SSH: rm -rf ~/ctrlup-data/recruitment/submissions.db
+  PHP will auto-create fresh database on next API call
+
+RECOVERY FROM 500 ERROR:
+  1. SSH: tail -f /home/username/logs/php-errors.log
+  2. Check error message (usually config file or permission issue)
+  3. If DOCUMENT_ROOT issue: Hostinger may need DOCUMENT_ROOT=/home/username/public_html set
+  4. If permission denied: chmod 755 ~/ctrlup-data or chmod 700 on too-open files
+  5. Test: curl https://ctrl-up.ro/api/jobs
+  6. Expected: JSON response (not 500)
+
+================================================================================
+11. TROUBLESHOOTING
+================================================================================
+
+ISSUE: 403 Forbidden on /api/jobs
+  Cause: .htaccess missing or Apache mod_rewrite disabled
+  Fix: Verify api/.htaccess exists: ls -la public_html/api/.htaccess
+  Fix: Hostinger → PHP/Extensions → Enable mod_rewrite
+
+ISSUE: 500 Internal Server Error
+  Cause: Configuration file not found or PHP version mismatch
+  Fix: SSH: php -v (must be 8.1+)
+  Fix: Verify config: ls -la ~/ctrlup-config.php
+  Fix: Check logs: tail -f /home/username/logs/php-errors.log
+
+ISSUE: CV Analysis returns 503
+  Cause: anthropic_api_key not set or contains placeholder
+  Fix: Edit ~/ctrlup-config.php and add real API key
+  Fix: Verify: grep anthropic_api_key ~/ctrlup-config.php | grep -v REPLACE
+
+ISSUE: Emails not sending
+  Cause: SMTP credentials incorrect or provider not responding
+  Fix: Test SMTP: php -r "
+    \$config = require '/home/username/ctrlup-config.php';
+    echo 'SMTP: ' . \$config['smtp']['host'] . ':' . \$config['smtp']['port'] . '\n';
+  "
+  Fix: Verify credentials in Hostinger → Email → SMTP Settings
+
+ISSUE: SQLite permission denied
+  Cause: ctrlup-data directory has wrong permissions
+  Fix: chmod 700 ~/ctrlup-data
+  Fix: Verify: ls -ld ~/ctrlup-data (shows drwx------)
+
+ISSUE: Composer autoload not found
+  Cause: vendor/autoload.php missing
+  Fix: SSH: composer install --no-dev --working-dir=/home/username
+  Fix: Verify: php -r "require '/home/username/vendor/autoload.php'; echo 'OK';"
+
+================================================================================
+12. OPTIONAL ENHANCEMENTS (After Validation)
+================================================================================
+
+After deployment and testing are successful:
+
+1. ENABLE PRODUCTION INDEXING
+   Edit robots.txt: Change "Disallow: /" to "Disallow: /api"
+   Then submit sitemap to Google Search Console
+
+2. ENABLE CANDIDATE REGISTRATION
+   Complete privacy policy review and legal approval
+   Update ctrlup-config.php:
+     'candidate_privacy_approved' => true,
+   Set environment: CTRLUP_JOOBLE_REGISTRATION_ENABLED=1
+
+3. ENABLE BOOKING SYSTEM
+   Complete Google OAuth and Cal.com setup
+   Add calendar webhook secret to ctrlup-config.php
+   Test with Hostinger cron jobs
+
+4. ENABLE CV ANALYSIS
+   Add Anthropic API key to ctrlup-config.php
+   Test /api/analyze-cv with sample PDF
+
+5. MONITOR ANALYTICS
+   Track submission counts in ~/ctrlup-data/recruitment/submissions.db
+   Monitor Cron job logs: Hostinger → Hosting → Cron Jobs → View Logs
+
+================================================================================
+DEPLOYMENT COMPLETE
+
+Your CTRL-UP Recruitment website is ready for Hostinger production deployment.
+
+Next steps:
+1. Download public_html.zip and private-files.zip from deployment-corrected/
+2. Follow STEP 1-7 above to upload and configure
+3. Run verification tests (STEP 7) to confirm all APIs respond
+4. Gather credentials for blockers (STEP 9) to unlock full features
+5. Keep this file for reference during production support
+
+Questions? See: https://docs.hostinger.com/article/27-using-ssh-and-scp
+Support: Check error logs via SSH before contacting Hostinger support
+
+================================================================================

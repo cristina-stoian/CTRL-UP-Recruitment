@@ -1,0 +1,76 @@
+.perspectives {
+  --perspectives-cycle: 8.2s;
+  --perspectives-ease: cubic-bezier(.37, 0, .63, 1);
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+  min-width: 0;
+  width: 100%;
+  max-width: 360px;
+  margin-inline: auto;
+}
+
+.perspectives__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotateX(0) rotateY(0);
+  transition: transform 500ms ease-out;
+}
+
+.perspectives__panel {
+  translate: calc(var(--panel-direction) * 29px) 0;
+  rotate: var(--panel-angle);
+  transform-origin: var(--panel-origin);
+  transform: translate(0, 0);
+  animation: perspectives-meet var(--perspectives-cycle) var(--perspectives-ease) infinite;
+  transition: transform 520ms ease-out;
+}
+
+.perspectives__light {
+  opacity: .8;
+  animation: perspectives-light var(--perspectives-cycle) ease-in-out infinite;
+}
+
+.perspectives__accents {
+  opacity: .5;
+  animation: perspectives-accents var(--perspectives-cycle) ease-in-out infinite;
+}
+
+@keyframes perspectives-meet {
+  0%, 100% { translate: 0 0; }
+  21% { translate: calc(var(--panel-direction) * 8px) calc(var(--panel-direction) * -3px); }
+  50% { translate: calc(var(--panel-direction) * 29px) 0; }
+  79% { translate: calc(var(--panel-direction) * 8px) calc(var(--panel-direction) * 3px); }
+}
+
+@keyframes perspectives-light {
+  0%, 100% { opacity: .05; }
+  44%, 56% { opacity: .93; }
+}
+
+@keyframes perspectives-accents {
+  0%, 27%, 73%, 100% { opacity: 0; }
+  47%, 53% { opacity: .6; }
+}
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .perspectives:hover .perspectives__art {
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  }
+
+  .perspectives:hover .perspectives__panel {
+    transform: translate(calc(var(--panel-direction) * var(--depth-x, 0px)),
+                         calc(var(--panel-direction) * var(--depth-y, 0px)));
+  }
+}
+
+@media (max-width: 760px) {
+  .perspectives { max-width: 310px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .perspectives__panel,
+  .perspectives__light,
+  .perspectives__accents { animation: none; }
+}

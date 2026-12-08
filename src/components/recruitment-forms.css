@@ -1,0 +1,22 @@
+.recruitment-page { --accent: var(--card-green,#cfe7b3); max-width: 880px; padding-block: clamp(52px,8vw,112px); }
+.recruitment-page[data-route="request-proposal"] { --accent: var(--lilac,#e8dff8); }
+.recruitment-page[data-route="partnership"] { --accent: var(--peach,#ffe6ca); }
+.recruitment-page[data-route="talent-network"] { --accent: var(--card-pink,#f5c6db); }
+.recruitment-page h1 { font-size: clamp(2.4rem,6vw,4.8rem); max-width: 17ch; }
+.recruitment-page form { margin-top: 40px; }
+.recruitment-page form section { padding-block: 24px; border-top: 3px solid var(--accent); }
+.recruitment-page h2 { font-size: clamp(1.3rem,3vw,2rem); margin-bottom: 24px; }
+.recruitment-page .recruit-fee { max-width: 76ch; margin-block: 1rem; font-size: .875rem; line-height: 1.55; }
+.recruit-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.recruit-fields .field { margin: 0; min-width: 0; }
+.recruit-fields :is(input:not([type=checkbox]),textarea,select) { width: 100%; max-width: 100%; font: inherit; border: 1px solid #b7ada0; border-radius: 10px; padding: 11px; background: #fffdfa; color: var(--dark); }
+.recruit-textarea,.recruit-file,.recruit-consent,.recruit-options { grid-column: 1/-1; }
+.recruit-options { border: 0; padding: 0; margin: 0; }
+.recruit-options legend { font-weight: 650; margin-bottom: 8px; }
+.recruit-options label { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px 6px 0; }
+.recruit-fields input[type=checkbox] { accent-color: #9c4600; }
+.recruit-progress { display: grid; gap: 8px; margin-block: 20px; }
+.recruit-progress progress { width: 100%; height: 6px; accent-color: #aa530a; }
+.enquiry-trap { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.booking-page iframe { width: 100%; height: 760px; border: 0; margin-block: 30px; }
+@media(max-width:600px){ .recruit-fields { grid-template-columns: 1fr; } }

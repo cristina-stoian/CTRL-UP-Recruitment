@@ -1,0 +1,67 @@
+.methodology-layers {
+  --layer-cycle: 7.6s;
+  --layer-ease: cubic-bezier(.45, 0, .55, 1);
+  display: grid;
+  place-items: center;
+  perspective: 850px;
+  min-width: 0;
+  width: 100%;
+  max-width: 360px;
+  margin-inline: auto;
+}
+
+.methodology-layers__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotateX(0) rotateY(0);
+  transition: transform 450ms ease-out;
+}
+
+.methodology-layers__spacing {
+  transform: translateY(0);
+  transition: transform 550ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.methodology-layers__plate {
+  --layer-stack: calc(var(--layer-position) * 11px);
+  --layer-open: calc(var(--layer-position) * 34px);
+  transform: translateY(var(--layer-stack));
+  animation: methodology-layer-stack var(--layer-cycle) var(--layer-ease) infinite;
+}
+
+.methodology-layers__shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: .7;
+  animation: methodology-layer-shadow var(--layer-cycle) var(--layer-ease) infinite;
+}
+
+@keyframes methodology-layer-stack {
+  0%, 100% { transform: translateY(var(--layer-open)); }
+  41%, 61% { transform: translateY(var(--layer-stack)); }
+}
+
+@keyframes methodology-layer-shadow {
+  0%, 100% { opacity: .72; scale: 1; }
+  41%, 61% { opacity: .45; scale: .85; }
+}
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .methodology-layers:hover .methodology-layers__art {
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  }
+
+  .methodology-layers:hover .methodology-layers__spacing {
+    transform: translateY(calc(var(--layer-position) * 7px));
+  }
+}
+
+@media (max-width: 760px) {
+  .methodology-layers { max-width: 290px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .methodology-layers__plate,
+  .methodology-layers__shadow { animation: none; }
+}

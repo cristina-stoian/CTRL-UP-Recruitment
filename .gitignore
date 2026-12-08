@@ -1,5 +1,65 @@
+# Installed dependencies and generated output
 node_modules/
+vendor/
 dist/
+/build/
+/.vite/
+/coverage/
+/deployment/
+# Includes deployment-corrected/ and deployment-workspace/ at the project root.
+/deployment-*/
+/public_html/
+/private-files/
+public_html.zip
+private-files.zip
+/deployment*.zip
+
+# Local configuration and credentials (keep configuration templates)
 .env
-.env.local
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+ctrlup-config.php
+ctrlup-config.*.php
+!ctrlup-config.example.php
+!ctrlup-config.sample.php
+!ctrlup-config.template.php
+jooble-env.local
+auth.json
+credentials.json
+client_secret*.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Private submissions, uploads, runtime databases and their sidecars
+ctrlup-data/
+/candidate-data/
+/submissions/
+/uploads/
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Local tool state, diagnostics and temporary files
+/.copilot/session-state/
 .DS_Store
+/tmp/
+/temp/
+/server/test-logs/
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+*.bak

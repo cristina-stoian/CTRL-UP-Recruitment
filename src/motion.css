@@ -1,0 +1,515 @@
+:root {
+  --motion-hover: 280ms;
+  --motion-expand: 420ms;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-spring: cubic-bezier(.2, 1.45, .45, 1);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.glass-filter-definitions {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Transmitted color is strongest at the edge, with a clearer center. */
+.glass-card,
+:is(.btn, .mobile-toggle, .tabs button) {
+  --glass-base: var(--glass-tint, var(--card-tone, var(--paper)));
+  --glass-shadows: inset 0 1px 1px var(--glass-rim, #fffffff5),
+                   inset 0 -4px 9px var(--glass-inner, #ffffff92),
+                   inset 1px 0 5px var(--glass-rim, #ffffff9b),
+                   inset 0 -1px 0 var(--glass-edge, #a6907766),
+                   inset 0 -2px 2px var(--glass-lip, #c2a88745),
+                   0 2px 0 #11111112;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  background-color: var(--glass-base);
+  background-image:
+    radial-gradient(ellipse at 3% 3%, var(--glass-sheen, #ffffffac), transparent 53%),
+    radial-gradient(ellipse at 99% 100%, var(--glass-edge-light, #ffffff92), transparent 42%),
+    linear-gradient(108deg, var(--glass-tint-edge, transparent), transparent 33%, transparent 62%,
+                    var(--glass-tint-edge, transparent));
+  box-shadow: var(--glass-shadows), var(--glass-depth, 0 10px 24px #11111113);
+  transition: transform var(--motion-hover) var(--ease-out),
+              box-shadow var(--motion-hover) var(--ease-out),
+              background-color var(--motion-expand) var(--ease-out);
+}
+
+.glass-card {
+  --glass-corner: var(--radius);
+  --glass-accent: var(--peach);
+  --glass-pastel: #ffe3ca50;
+  --glass-field-opacity: .46;
+  --glass-bevel: 3.5px;
+  --glass-bevel-color: #ffffffb6;
+  --glass-tilt: 2deg;
+  --glass-shadows: inset 0 2px 2px var(--glass-rim, #fffffff5),
+                   inset 0 -6px 10px var(--glass-inner, #ffffffa6),
+                   inset 2px 0 5px var(--glass-rim, #ffffff9b),
+                   inset 0 -2px 1px var(--glass-edge, #a6907766),
+                   inset 0 -3px 2px var(--glass-lip, #c2a88745),
+                   0 3px 0 #11111114;
+  --glass-depth: 0 6px 8px -5px #291e1948, 0 22px 32px -17px #291e193b;
+  --glass-hover-depth: 0 10px 14px -7px #291e1950, 0 24px 36px -17px #291e1942;
+  border: 1px solid var(--glass-border, #bba78f73);
+  border-radius: var(--glass-corner);
+}
+
+.trust-strip .glass-card { --glass-corner: 12px; }
+.resource-panel.glass-card { --glass-corner: 20px; }
+
+:where(.cards, .trust-strip, .method-list) > .glass-card:nth-child(3n + 2) {
+  --glass-accent: var(--lilac);
+}
+
+:where(.cards, .trust-strip, .method-list) > .glass-card:nth-child(3n) {
+  --glass-accent: var(--card-green);
+}
+
+@supports (color: color-mix(in srgb, white, transparent)) {
+  .glass-card,
+  :is(.btn, .mobile-toggle, .tabs button) {
+    background-color: color-mix(in srgb, var(--glass-base) var(--glass-opacity, 17%), transparent);
+  }
+
+  .glass-card {
+    --glass-pastel: color-mix(in srgb, var(--glass-accent) 52%, transparent);
+  }
+}
+
+@supports ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+  .glass-card,
+  :is(.btn, .mobile-toggle, .tabs button) {
+    -webkit-backdrop-filter: blur(4px) saturate(1.14);
+    backdrop-filter: blur(4px) saturate(1.14);
+  }
+}
+
+:where(:root:has(.glass-filter-definitions)) .glass-card {
+  backdrop-filter: blur(2px) saturate(1.14) url("#ctrl-glass-card");
+}
+
+:where(:root:has(.glass-filter-definitions)) :is(.btn, .mobile-toggle, .tabs button) {
+  backdrop-filter: blur(1.6px) saturate(1.12) url("#ctrl-glass-button");
+}
+
+.glass-card::before,
+:is(.btn, .mobile-toggle, .tabs button)::before,
+.glass-card::after,
+:is(.btn, .mobile-toggle, .tabs button)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.glass-card::before,
+:is(.btn, .mobile-toggle, .tabs button)::before {
+  background: radial-gradient(ellipse at var(--light-x, 20%) var(--light-y, 0%),
+    var(--glass-reflection, #ffffffdd), transparent 62%);
+  opacity: .14;
+  transition: opacity var(--motion-hover) ease;
+}
+
+/* Pastel backdrops are painted per card and clipped after refraction. */
+.glass-card::before {
+  background:
+    radial-gradient(ellipse at var(--light-x, 20%) var(--light-y, 0%),
+      var(--glass-reflection, #ffffffdd), transparent 50%),
+    radial-gradient(ellipse 84% 90% at 94% 93%, var(--glass-pastel) 10%, transparent 80%);
+  clip-path: inset(0 round var(--glass-corner));
+  opacity: var(--glass-field-opacity);
+}
+
+:where(:root:has(.glass-filter-definitions)) .glass-card::before {
+  filter: url("#ctrl-glass-card");
+}
+
+.glass-card:focus-within::before { opacity: .64; }
+:is(.btn, .mobile-toggle, .tabs button):focus-visible::before { opacity: .68; }
+
+.glass-card::after,
+:is(.btn, .mobile-toggle, .tabs button)::after { content: none; }
+
+@supports ((mask-composite: exclude) or (-webkit-mask-composite: xor)) {
+  .glass-card::after,
+  :is(.btn, .mobile-toggle, .tabs button)::after {
+    content: '';
+    padding: var(--glass-bevel, 2.5px);
+    background: conic-gradient(from 25deg at 52% 47%,
+      #ffffff0f, var(--glass-bevel-color, #e8dff8ad) 24%, #fffffff5 38%,
+      #ffffff28 54%, #ffd9b888 72%, #ffffffed 88%, #ffffff0f);
+    -webkit-mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+    mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: var(--glass-bevel-opacity, .76);
+  }
+}
+
+:is(.btn, .mobile-toggle, .tabs button) {
+  --glass-inner: #ffffffa0;
+  --glass-bevel: 1.5px;
+}
+
+:is(.btn-primary, .tabs button.active) {
+  --glass-tint: var(--orange);
+  --glass-opacity: 96%;
+  --glass-sheen: #fff3e22e;
+  --glass-edge-light: #ffd9b82e;
+  --glass-inner: #ffd9b85c;
+  --glass-edge: #a9470873;
+  --glass-lip: #a947084f;
+  --glass-reflection: #fff3e24a;
+  --glass-bevel-color: #ffb677;
+}
+
+.tabs button:not(.active) { --glass-opacity: 26%; }
+
+.glass-card:is(.peach, .pink, .green, .lilac, .yellow) {
+  --glass-accent: var(--card-tone);
+  --glass-opacity: 58%;
+  --glass-sheen: #ffffff75;
+  --glass-edge-light: #ffffff70;
+  --glass-reflection: #ffffffb8;
+}
+
+@supports (color: color-mix(in srgb, white, transparent)) {
+  .glass-card:is(.peach, .pink, .green, .lilac, .yellow) {
+    --glass-tint-edge: color-mix(in srgb, var(--card-tone) 69%, transparent);
+    --glass-lip: color-mix(in srgb, var(--card-tone) 76%, transparent);
+    --glass-halo: color-mix(in srgb, var(--card-tone) 55%, transparent);
+    --glass-bevel-color: var(--card-tone);
+  }
+}
+
+.btn-ghost {
+  border-radius: 999px;
+  border-color: #b7a58f78;
+}
+
+.resource-panel,
+.contact-form,
+.callout {
+  --glass-scale: 1.008;
+  --glass-lift: -3px;
+  --glass-tilt: .6deg;
+}
+
+.trust-strip .glass-card:first-child { overflow: hidden; }
+
+.trust-strip .glass-card:first-child::after {
+  content: '';
+  padding: 0;
+  background: linear-gradient(116deg, transparent 38%, #ffffff60 50%, transparent 62%);
+  -webkit-mask: none;
+  mask: none;
+  transform: translateX(-100%);
+  animation: glass-glint 9s ease-in-out 2s infinite;
+}
+
+@keyframes glass-glint {
+  0%, 62% { transform: translateX(-100%); }
+  87%, 100% { transform: translateX(100%); }
+}
+
+.trust-strip .glass-card svg,
+.method-icon svg {
+  transition: transform var(--motion-hover) var(--ease-spring);
+}
+
+@media (any-hover: hover) and (any-pointer: fine) {
+  .glass-card:hover:not(:focus-within),
+  :is(.btn, .mobile-toggle, .tabs button):hover:not(:disabled) {
+    z-index: 1;
+    transform: perspective(900px) translateY(var(--glass-lift, -4px))
+               rotateX(var(--glass-tilt, 1.25deg)) scale(var(--glass-scale, 1.02));
+    box-shadow: var(--glass-shadows), inset 0 0 20px var(--glass-halo, #ffffff65), var(--glass-hover-depth, 0 14px 26px #11111119);
+  }
+
+  :is(.btn, .mobile-toggle, .tabs button):active:not(:disabled) {
+    transform: translateY(1px) scale(.99);
+  }
+
+  .glass-card:hover::before { opacity: .72; }
+  :is(.btn, .mobile-toggle, .tabs button):hover:not(:disabled)::before { opacity: 1; }
+
+  .trust-strip .glass-card:hover svg {
+    transform: translateY(-2px) rotate(-8deg) scale(1.09);
+  }
+}
+
+/* The disclosure grows in the document flow. */
+.method-row {
+  --glass-scale: 1.005;
+  --glass-lift: -2px;
+  --glass-tilt: .5deg;
+  --glass-corner: 14px;
+  padding: 22px;
+}
+
+.method-row[data-tone="peach"] { --step-tint: var(--peach); }
+.method-row[data-tone="yellow"] { --step-tint: var(--card-yellow); }
+.method-row[data-tone="pink"] { --step-tint: var(--card-pink); }
+.method-row[data-tone="lilac"] { --step-tint: var(--lilac); }
+.method-row[data-tone="green"] { --step-tint: var(--card-green); }
+
+.method-row[data-expanded="true"] {
+  --glass-tint: var(--step-tint);
+  --glass-opacity: 68%;
+}
+
+@supports (color: color-mix(in srgb, white, transparent)) {
+  .method-row[data-expanded="true"] {
+    --glass-tint: color-mix(in srgb, var(--step-tint) 52%, var(--paper));
+  }
+}
+
+.method-summary {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  padding-right: 24px;
+}
+
+.method-toggle {
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  background: transparent;
+  text-align: left;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.method-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 8px;
+}
+
+.method-toggle:focus-visible { outline: none; }
+.method-toggle:focus-visible::after { outline: 3px solid var(--orange-dark); }
+
+.method-chevron {
+  position: absolute;
+  right: 3px;
+  top: calc(50% - 6px);
+  width: 9px;
+  height: 9px;
+  border: solid var(--orange-dark);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform var(--motion-expand) var(--ease-out);
+}
+
+.method-toggle[aria-expanded="true"] .method-chevron { transform: translateY(3px) rotate(225deg); }
+
+.method-icon {
+  display: grid;
+  place-items: center;
+  color: var(--orange-dark);
+}
+
+.method-row[data-expanded="true"] .method-icon svg { transform: translateY(-2px) rotate(-7deg); }
+.method-summary p { font-size: .95rem; margin-top: 6px; }
+
+.method-detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--motion-expand) var(--ease-out),
+              opacity var(--motion-hover) ease;
+}
+
+.method-detail > div { min-height: 0; overflow: hidden; }
+
+.method-detail p {
+  margin: 12px 42px 2px 70px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: .95rem;
+}
+
+.method-row[data-expanded="true"] .method-detail {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Keep the optical surface separate so the lettering and icons stay sharp. */
+.note-icon { display: block; line-height: 0; }
+.note-art:focus-visible { outline: 3px solid var(--orange-dark); outline-offset: 4px; border-radius: 20px; }
+.note-art--interactive { transform-style: preserve-3d; isolation: auto; }
+.note-art--interactive .art-orbit { background: #ffe6ca; }
+.note-art--interactive .art-spark { color: #ff7900; }
+.note-art--interactive .art-arrow { translate: 0 0 84px; }
+
+.note-art--interactive .sticky {
+  color: var(--dark);
+  background: none;
+  border-radius: 20px;
+  box-shadow: none;
+  transform-style: preserve-3d;
+  translate: 0 0 var(--note-plane);
+}
+
+.note-art--interactive .note-yellow {
+  --note-color: var(--yellow);
+  --note-plane: 0px;
+  --note-lift: 4px;
+  --note-distance: 4px;
+  --note-period: 6.8s;
+  --note-phase: -.9s;
+}
+
+.note-art--interactive .note-pink {
+  --note-color: var(--pink);
+  --note-plane: 26px;
+  --note-lift: 6px;
+  --note-distance: 5px;
+  --note-period: 7.4s;
+  --note-phase: -2.6s;
+  padding-bottom: 6px;
+}
+
+.note-art--interactive .note-green {
+  --note-color: #cfe7b3;
+  --note-plane: 52px;
+  --note-lift: 7px;
+  --note-distance: 3px;
+  --note-period: 7.8s;
+  --note-phase: -4.1s;
+}
+
+.note-art--interactive .note-glass {
+  --glass-corner: 20px;
+  --glass-tint: var(--note-color);
+  --glass-accent: var(--note-color);
+  --glass-opacity: 57%;
+  --glass-border: #fffc;
+  --glass-sheen: #ffffffa6;
+  --glass-edge-light: #ffffff9b;
+  --glass-bevel-color: var(--note-color);
+  --glass-bevel-opacity: .78;
+  --glass-depth: 2px 6px 10px -4px #51330a32, 4px 16px 21px -12px #51330a45;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0) perspective(760px) rotateX(0) rotateY(0);
+  transition: transform 520ms var(--ease-out), box-shadow var(--motion-hover) var(--ease-out);
+}
+
+.note-art--interactive .note-glass::before {
+  background-image:
+    radial-gradient(ellipse at var(--light-x, 20%) var(--light-y, 0%),
+      #ffffffde, transparent 52%),
+    linear-gradient(114deg, transparent 44%, #ffffff45 49%, #ffffff5e 51%, transparent 56%),
+    radial-gradient(ellipse at 82% 86%, var(--glass-pastel), transparent 70%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%, 290% 100%, 100% 100%;
+  opacity: .48;
+}
+
+.note-art--interactive .note-glass::after { transition: opacity var(--motion-hover) ease; }
+
+.note-art--interactive .note-label {
+  transform: translateZ(10px);
+  transition: transform 520ms var(--ease-out);
+}
+
+.note-art--interactive .note-icon { transform-style: preserve-3d; }
+.note-art--interactive .note-icon svg {
+  pointer-events: none;
+  transform: translateZ(10px);
+  transition: transform 480ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .note-art--interactive :is(.note-glass, .note-label, .note-icon) {
+    animation: glass-note-float var(--note-period) ease-in-out var(--note-phase) infinite;
+  }
+
+  .note-art--interactive .note-glass::before {
+    animation: glass-note-sheen var(--note-period) ease-in-out var(--note-phase) infinite;
+  }
+
+  .note-art--interactive:is([data-icons-out], :focus-visible) :is(.note-glass, .note-label, .note-icon) {
+    animation-play-state: paused;
+  }
+
+  .note-art--interactive:is([data-icons-out], :focus-visible) .note-icon svg {
+    transform: translate3d(var(--icon-x, 0), var(--icon-y, 0), 86px) scale(.8);
+  }
+}
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .note-art--interactive[data-icons-out] .note-glass {
+    transform: translate3d(0, calc(-1 * var(--note-lift)), 3px) perspective(760px)
+               rotateX(var(--note-tilt-x, 0deg)) rotateY(var(--note-tilt-y, 0deg));
+    box-shadow: var(--glass-shadows), 3px 8px 13px -4px #51330a3c, 5px 20px 24px -11px #51330a4a;
+  }
+
+  .note-art--interactive[data-icons-out] .note-glass::before { opacity: .79; }
+  .note-art--interactive[data-icons-out] .note-glass::after { opacity: 1; }
+
+  .note-art--interactive[data-icons-out] .note-label {
+    transform: translate3d(0, calc(-1 * var(--note-lift)), 12px);
+  }
+}
+
+@keyframes glass-note-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 calc(-1 * var(--note-distance)); }
+}
+
+@keyframes glass-note-sheen {
+  0%, 30% { background-position: 0 0, 0 0, 0 0; }
+  68%, 100% { background-position: 0 0, 100% 0, 0 0; }
+}
+
+@media (max-width: 760px) {
+  .note-art--interactive .note-pink { padding-bottom: 14px; }
+  .method-row { padding: 15px; }
+  .method-summary {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    padding-right: 0;
+  }
+  .method-toggle { padding-right: 44px; }
+  .method-icon { position: absolute; top: 2px; right: 20px; }
+  .method-chevron { top: 5px; }
+  .method-summary .step-number { width: 42px; min-width: 42px; height: 42px; }
+  .method-icon svg { width: 19px; height: 19px; }
+  .method-detail p { margin-left: 54px; margin-right: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-card:hover:not(:focus-within),
+  :is(.btn, .mobile-toggle, .tabs button):hover:not(:disabled),
+  :is(.btn, .mobile-toggle, .tabs button):active:not(:disabled),
+  .trust-strip .glass-card:hover svg,
+  .method-row[data-expanded="true"] .method-icon svg {
+    transform: none;
+  }
+
+  .glass-card:hover::before { opacity: var(--glass-field-opacity); }
+}

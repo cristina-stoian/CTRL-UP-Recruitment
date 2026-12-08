@@ -1,0 +1,108 @@
+.animated-puzzle {
+  --puzzle-cycle: 7.2s;
+  display: block;
+  width: 100%;
+  max-width: 390px;
+  height: auto;
+  margin-inline: auto;
+}
+
+.animated-puzzle__pieces {
+  animation: puzzle-visibility var(--puzzle-cycle) ease-in-out infinite;
+}
+
+.animated-puzzle__piece {
+  transform: translate(var(--fit-x), var(--fit-y));
+  stroke-dasharray: 1 1;
+  stroke: var(--puzzle-color);
+  fill: var(--puzzle-color);
+  fill-opacity: .48;
+  animation: puzzle-draw var(--puzzle-cycle) ease-in-out infinite,
+             puzzle-fit var(--puzzle-cycle) ease-in-out infinite;
+}
+
+.animated-puzzle__piece--top-left {
+  --puzzle-color: #FFD2A8;
+  --start-x: -12px;
+  --start-y: -11px;
+  --fit-x: -3.5px;
+  --fit-y: -3.5px;
+}
+
+.animated-puzzle__piece--top-right {
+  --puzzle-color: #F2AFCF;
+  --start-x: 12px;
+  --start-y: -11px;
+  --fit-x: 3.5px;
+  --fit-y: -3.5px;
+}
+
+.animated-puzzle__piece--bottom-left {
+  --puzzle-color: #BADB99;
+  --start-x: -12px;
+  --start-y: 11px;
+  --fit-x: -3.5px;
+  --fit-y: 3.5px;
+}
+
+.animated-puzzle__piece--bottom-right {
+  --puzzle-color: #FFE17B;
+  --start-x: 12px;
+  --start-y: 11px;
+  --fit-x: 3.5px;
+  --fit-y: 3.5px;
+}
+
+.animated-puzzle__sparkle {
+  transform-origin: 266px 36px;
+  animation: puzzle-sparkle var(--puzzle-cycle) ease-in-out infinite;
+}
+
+.animated-puzzle__glow {
+  opacity: .46;
+  animation: puzzle-glow var(--puzzle-cycle) ease-in-out infinite;
+}
+
+@keyframes puzzle-sparkle {
+  0%, 38%, 75%, 100% { scale: 1; }
+  52%, 59% { scale: 1.12; }
+}
+
+@keyframes puzzle-glow {
+  0%, 38%, 75%, 100% { opacity: .32; }
+  52%, 59% { opacity: 1; }
+}
+
+@keyframes puzzle-draw {
+  from { stroke-dashoffset: 1; }
+  0%, 19% { fill-opacity: 0; }
+  54%, to { fill-opacity: .48; }
+  40%, to { stroke-dashoffset: 0; }
+}
+
+@keyframes puzzle-fit {
+  0%, 29% {
+    transform: translate(var(--start-x), var(--start-y));
+    animation-timing-function: cubic-bezier(.35, 0, .3, 1);
+  }
+  49% {
+    transform: translate(calc(var(--fit-x) * .68), calc(var(--fit-y) * .68));
+  }
+  54%, 100% { transform: translate(var(--fit-x), var(--fit-y)); }
+}
+
+@keyframes puzzle-visibility {
+  0%, 98%, 100% { opacity: 0; }
+  4%, 84% { opacity: 1; }
+}
+
+@media (max-width: 760px) {
+  .animated-puzzle { max-width: 300px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated-puzzle__pieces,
+  .animated-puzzle__piece,
+  .animated-puzzle__sparkle,
+  .animated-puzzle__glow { animation: none; }
+}

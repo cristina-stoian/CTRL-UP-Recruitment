@@ -1,0 +1,36 @@
+.contact-conversation {
+  display: block;
+  width: 100%;
+  max-width: 324px;
+  height: auto;
+  margin-bottom: 12px;
+}
+
+.contact-conversation__bubble {
+  animation: contact-bubble-float 6.8s ease-in-out infinite;
+}
+
+.contact-conversation__bubble--pink {
+  animation-duration: 7.5s;
+  animation-delay: -2.4s;
+}
+
+.contact-conversation__dots {
+  fill: var(--orange-dark);
+  opacity: .63;
+}
+
+.contact-next {
+  padding: clamp(18px, 3vw, 25px);
+}
+
+.contact-next p { margin-top: 6px; }
+
+@keyframes contact-bubble-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-conversation__bubble { animation: none; }
+}

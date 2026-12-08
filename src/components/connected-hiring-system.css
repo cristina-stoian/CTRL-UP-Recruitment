@@ -1,0 +1,159 @@
+.connected-hiring {
+  --hiring-cycle: 8s;
+  --hiring-ease: cubic-bezier(.22, 1, .36, 1);
+  display: grid;
+  place-items: center;
+  perspective: 920px;
+  min-width: 0;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+.connected-hiring__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotateX(0) rotateY(0);
+  transition: transform 450ms ease-out;
+}
+
+.connected-hiring__orbit {
+  fill: none;
+  stroke: var(--orange-dark);
+  stroke-opacity: .18;
+  stroke-width: 1;
+}
+
+.connected-hiring__orbit--inner { stroke-opacity: .085; }
+
+.connected-hiring__track {
+  stroke: var(--orange-dark);
+  stroke-opacity: .2;
+  stroke-width: .85;
+  transition: stroke-opacity 420ms ease;
+}
+
+.connected-hiring__pulse {
+  stroke: #FF7900;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: .045 1;
+  opacity: 0;
+  animation: hiring-spoke var(--hiring-cycle) linear var(--pulse-delay) infinite;
+}
+
+.connected-hiring__signal {
+  transform-origin: 172px 162px;
+  animation: hiring-orbit var(--hiring-cycle) linear infinite;
+}
+
+.connected-hiring__gather {
+  transform: translate(0, 0);
+  transition: transform 520ms var(--hiring-ease);
+}
+
+.connected-hiring__float {
+  animation: hiring-float var(--float-cycle) ease-in-out var(--float-delay) infinite;
+}
+
+.connected-hiring__panel {
+  animation: hiring-node-wake var(--hiring-cycle) ease-in-out var(--pulse-delay) infinite;
+}
+
+.connected-hiring__reflection {
+  opacity: .8;
+  transition: opacity 420ms ease;
+}
+
+.connected-hiring__illumination {
+  opacity: 0;
+  animation: hiring-node-light var(--hiring-cycle) ease-in-out var(--pulse-delay) infinite;
+}
+
+.connected-hiring__glyph {
+  fill: none;
+  stroke: #111111;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.connected-hiring__nucleus { animation: hiring-breathe var(--hiring-cycle) ease-in-out infinite; }
+
+.connected-hiring__building {
+  animation: hiring-building-arrival calc(var(--hiring-cycle) / 4) ease-in-out infinite;
+}
+
+@keyframes hiring-building-arrival {
+  0%, 32%, 68%, 100% { scale: 1; stroke: #111111; }
+  44% { scale: 1.09; stroke: #FF7900; }
+}
+
+@keyframes hiring-orbit { to { rotate: 360deg; } }
+
+@keyframes hiring-spoke {
+  0% { stroke-dashoffset: .045; opacity: 0; }
+  3%, 10% { opacity: .66; }
+  13%, 100% { stroke-dashoffset: -1; opacity: 0; }
+}
+
+@keyframes hiring-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -2.5px; }
+}
+
+@keyframes hiring-node-wake {
+  0%, 11%, 100% { scale: 1; }
+  3.5% { scale: 1.055; }
+}
+
+@keyframes hiring-node-light {
+  0%, 12%, 100% { opacity: 0; }
+  3.5% { opacity: .48; }
+}
+
+@keyframes hiring-breathe {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.025; }
+}
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .connected-hiring:hover .connected-hiring__art {
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  }
+
+  .connected-hiring:hover .connected-hiring__gather {
+    transform: translate(var(--approach-x), var(--approach-y));
+  }
+
+  .connected-hiring:hover .connected-hiring__track { stroke-opacity: .38; }
+  .connected-hiring:hover .connected-hiring__reflection { opacity: 1; }
+}
+
+@media (min-width: 761px) {
+  .connected-hiring { translate: -30px 0; }
+}
+
+@media (min-width: 1200px) {
+  .connected-hiring {
+    width: calc(100% + (100vw - 1200px) / 2);
+    margin-inline: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .connected-hiring { max-width: 350px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connected-hiring__float,
+  .connected-hiring__panel,
+  .connected-hiring__illumination,
+  .connected-hiring__nucleus,
+  .connected-hiring__building,
+  .connected-hiring__pulse,
+  .connected-hiring__signal { animation: none; }
+
+  .connected-hiring__signal { display: none; }
+}

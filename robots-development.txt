@@ -1,0 +1,10 @@
+# CTRL-UP Recruitment - robots.txt (Development)
+# This prevents accidental indexing of development/staging environments
+# Use during local development and staging
+# Replace with public/robots.txt for production
+
+User-agent: *
+Disallow: /
+
+# Explicitly deny all crawlers to prevent development site indexing
+Sitemap: https://ctrl-up.ro/sitemap.xml

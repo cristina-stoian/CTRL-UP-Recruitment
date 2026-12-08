@@ -1,0 +1,3 @@
+RewriteEngine On
+RewriteRule ^jobs/?$ jobs.php [L]
+RewriteRule ^candidates/register/?$ candidates/register.php [L]

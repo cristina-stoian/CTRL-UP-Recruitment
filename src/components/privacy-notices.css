@@ -1,0 +1,7 @@
+.privacy-note, .privacy-note p, .career-registration-form .career-consent, .recruitment-page .recruit-consent,
+.cv-dialog .cv-consent label { font-size: .8125rem; line-height: 1.55; color: var(--gray); }
+.privacy-note { margin-block: .75rem; }
+.privacy-note p + p { margin-top: .35rem; }
+.career-gallery .assessment-notice p { font-size: .75rem; line-height: 1.5; }
+.policy-link, .privacy-note a, .privacy-policy a { color: var(--orange-dark); text-decoration: underline; text-underline-offset: .15em; }
+:is(.career-consent,.recruit-consent,.cv-consent) input[type=checkbox] { inline-size: 1rem; block-size: 1rem; flex-shrink: 0; accent-color: var(--orange-dark); }
