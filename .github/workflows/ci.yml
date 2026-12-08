@@ -1,0 +1,65 @@
+
+name: CtrlUp CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, mbstring, fileinfo, pdo_sqlite, sqlite3, zip, simplexml
+          tools: composer:v2
+          coverage: none
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install PHP dependencies
+        run: composer install --working-dir=server --no-interaction --prefer-dist
+
+      - name: Validate PHP syntax
+        run: |
+          find public/api -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Test recruitment calculator
+        run: node --test tests/recruitment-cost.test.js
+
+      - name: Test Career Gallery
+        run: php tests/career-gallery.test.php
+
+      - name: Build website
+        run: npm run build
+
+      - name: Verify build output
+        run: |
+          test -f dist/index.html
+          test -f dist/api/jobs.php
+          test -f dist/api/analyze-cv.php
+          test -f dist/api/candidates/register.php
+          test -f dist/api/privacy-terms.json
+          echo "Build validation successful"
