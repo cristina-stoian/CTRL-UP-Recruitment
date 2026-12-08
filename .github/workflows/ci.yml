@@ -8,6 +8,10 @@ on:
     branches: [main, develop]
   workflow_dispatch:
 
+concurrency:
+  group: ctrlup-ci-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -92,3 +96,49 @@ jobs:
             -e "ssh -i $HOME/.ssh/deploy_key -p $SSH_PORT -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes" \
             dist/ \
             "$SSH_USER@$SSH_HOST:domains/ctrl-up.ro/public_html/"
+
+      - name: Deploy to staging
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          chmod 600 ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/known_hosts
+
+          SSH_CMD="ssh -i $HOME/.ssh/deploy_key -p $SSH_PORT -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes"
+
+          TARGET="$SSH_USER@$SSH_HOST"
+          STAGING="/home/u363815104/domains/staging.ctrl-up.ro"
+
+          $SSH_CMD "$TARGET" \
+            "cd '$STAGING' && test -s public_html/.htaccess && test -s public_html/.htpasswd && test -f ctrlup-config.php && test -d ctrlup-data"
+
+          rsync -az --delete \
+            -e "$SSH_CMD" \
+            server/vendor/ \
+            "$TARGET:$STAGING/vendor/"
+
+          rsync -az \
+            -e "$SSH_CMD" \
+            server/composer.json server/composer.lock \
+            "$TARGET:$STAGING/"
+
+          rsync -az --delete \
+            --exclude='/.htaccess' \
+            --exclude='/.htpasswd' \
+            --exclude='/.well-known/' \
+            -e "$SSH_CMD" \
+            dist/ \
+            "$TARGET:$STAGING/public_html/"
+
+          echo "Staging deployment completed"
