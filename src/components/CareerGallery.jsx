@@ -1,3 +1,4 @@
+import {track} from '../analytics';
 import {AssessmentNotice, PolicyLink} from './PrivacyNotices';
 import terms from '../privacy-terms.json';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
@@ -104,7 +105,7 @@ function JobActions({job, onRegister}) {
   return (
     <div className="career-job-actions">
       {onRegister && <button className="btn btn-primary" type="button" onClick={event => onRegister(job, event.currentTarget)}>Apply with CtrlUp</button>}
-      <a className="career-ad-link" href={job.link} target="_blank" rel="noopener">Open external job ad <span aria-hidden="true">↗</span></a>
+      <a className="career-ad-link" onClick={()=>track('job_outbound_clicked')} href={job.link} target="_blank" rel="noopener">Open external job ad <span aria-hidden="true">↗</span></a>
     </div>
   );
 }
@@ -157,6 +158,7 @@ function CandidateRegistration({job, policy, onClose}) {
         setError(typeof payload?.error === 'string' ? payload.error : 'We could not confirm your registration. Please try again later.');
         return;
       }
+      track('candidate_registered',payload.reference);
       setReference(payload.reference);
     } catch {
       setError('We could not confirm your registration. Please try again later.');

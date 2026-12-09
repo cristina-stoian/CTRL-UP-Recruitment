@@ -50,8 +50,8 @@ jobs:
         run: |
           find public/api -type f -name '*.php' -print0 | xargs -0 -n1 php -l
 
-      - name: Test recruitment calculator
-        run: node --test tests/recruitment-cost.test.js
+      - name: Test recruitment calculator and analytics
+        run: node --test tests/*.test.js
 
       - name: Test Career Gallery
         run: php tests/career-gallery.test.php
@@ -60,7 +60,10 @@ jobs:
         run: php server/test-google-booking.php
 
       - name: Build website
-        run: npm run build
+        env:
+          BUILD_MODE: ${{ github.ref == 'refs/heads/develop' && 'staging' || 'production' }}
+          VITE_STAGING_GA4_ID: ${{ vars.STAGING_GA4_MEASUREMENT_ID }}
+        run: npm run build -- --mode "$BUILD_MODE"
 
       - name: Verify build output
         run: |

@@ -1,3 +1,4 @@
+import {track} from '../analytics';
 import terms from '../privacy-terms.json';
 import React, {useEffect, useRef, useState} from 'react';
 import './cv-analyser.css';
@@ -135,6 +136,7 @@ export function CvAnalyser() {
         || !Array.isArray(payload.strengths) || !Array.isArray(payload.fixes)) {
         throw new Error('The analysis response was incomplete. Please try again.');
       }
+      track('cv_analysis_completed');
       setResult(payload);
       setFile(null);
       setPhase('result');

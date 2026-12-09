@@ -1,3 +1,4 @@
+import {track} from '../analytics';
 import {BusinessNotice, TalentNotice} from './PrivacyNotices';
 import terms from '../privacy-terms.json';
 import React, {useEffect, useRef, useState} from 'react';
@@ -70,6 +71,8 @@ export function RecruitmentForm({route}) {
       const response = await fetch('/api/enquiries.php', {method:'POST', body});
       const result = await response.json();
       if (!response.ok || !result.reference) throw Error(result.error || 'Please try again later.');
+      if(route==='hiring-request')track('hiring_request_submitted',result.reference);
+      if(talent)track('candidate_registered',result.reference);
       setReceipt(result.reference);
     } catch (error) {
       setMessage(error instanceof SyntaxError ? 'Submission is unavailable. Please try again later.' : error.message);

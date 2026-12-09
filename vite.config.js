@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
+import { seoMetadata } from './seo.config.js';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,7 +11,8 @@ const pages = ['index','companies','candidates','approach','about','resources','
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, root, 'CTRLUP_');
   return {
-    plugins: [react(), {
+    appType: "mpa",
+    plugins: [react(), seoMetadata(mode), {
       name: 'privacy-consent-wording',
       generateBundle() {
         this.emitFile({type: 'asset', fileName: 'api/privacy-terms.json',

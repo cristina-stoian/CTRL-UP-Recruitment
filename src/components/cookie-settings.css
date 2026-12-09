@@ -1,0 +1,8 @@
+.cookie-link { padding:0; border:0; background:transparent; color:inherit; font:inherit; text-decoration:underline; }
+.cookie-dialog { position:fixed; inset:auto 0 1rem; margin:auto; width:min(34rem,calc(100% - 2rem)); max-height:85dvh; overflow:auto; padding:clamp(20px,4vw,32px); background:#fffaf1; color:#211c17; border:1px solid #dec9b3; border-radius:20px; box-shadow:0 12px 40px #432b171a; }
+.cookie-dialog::backdrop { background:#31211630; }
+.cookie-dialog h2 { font-size:1.55rem; }
+.cookie-dialog p,.cookie-dialog label { display:block; margin:12px 0; line-height:1.6; }
+.cookie-dialog div { display:flex; flex-wrap:wrap; gap:8px; }
+.cookie-dialog button { min-height:44px; padding:8px 14px; background:#ffe6ca; color:#372518; border:1px solid #cbad91; border-radius:12px; font:inherit; }
+.cookie-dialog :focus-visible,.cookie-link:focus-visible { outline:3px solid #9c4600; outline-offset:2px; }

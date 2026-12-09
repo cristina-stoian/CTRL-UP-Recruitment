@@ -22,6 +22,7 @@ export function PrivacyPolicy() {
   const contact = <a href={'mailto:' + config.email}>{config.email}</a>;
   return <section className="section-shell narrow legal privacy-policy">
     <h1>Privacy Policy</h1>
+    <h2 id="cookies">Cookie settings and analytics</h2><p>Your browser stores a versioned cookie preference. If you accept analytics, Google Analytics 4 uses first-party cookies to measure page visits and selected interactions. Advertising features are disabled. You can withdraw permission and clear accessible analytics cookies through Cookie Settings in the footer.</p>
     {!policy ? <p role="status">{settings ? <>For current privacy information or a data request, contact {contact}.</> : 'Loading policy…'}</p> : <>
       <p>Version {terms.version} · {policy.effective_date ? 'Effective ' + policy.effective_date : 'Review draft · Effective date pending approval'}</p>
       <h2>Who looks after your data?</h2>

@@ -1,54 +1,5 @@
-# CTRL-UP Recruitment - robots.txt
-# Production configuration: https://ctrl-up.ro
-# Development: robots.txt should have noindex directive or be replaced with development version
-# See robots-development.txt for development environment
-
 User-agent: *
 Disallow: /api/
-Disallow: /dist/
-Disallow: /node_modules/
 Disallow: /server/
-Disallow: /src/
-Disallow: /public/
-Disallow: /.git/
-Disallow: /.env*
-Disallow: /*?*sort=
-Disallow: /*?*order=
-Disallow: /*?*page=*&
-Disallow: /contact?type=
-Disallow: /companies?ref=
-Disallow: /candidates?ref=
-
-# Allow crawling of approved assets
-Allow: /assets/
-Allow: /favicon.svg
-Allow: /favicon.ico
-Allow: /*.html$
-Allow: /sitemap.xml
-Allow: /sitemap-jobs.xml
-
-# Specific crawlers
-User-agent: Googlebot
-Disallow: /api/
-Crawl-delay: 0
-
-User-agent: Bingbot
-Disallow: /api/
-Crawl-delay: 1
-
-# Block aggressive bots
-User-agent: AhrefsBot
-Disallow: /
-
-User-agent: SemrushBot
-Disallow: /
-
-User-agent: MJ12bot
-Disallow: /
-
-User-agent: DotBot
-Disallow: /
-
-# Sitemap reference
+Disallow: /metrics-frame.html
 Sitemap: https://ctrl-up.ro/sitemap.xml
-Sitemap: https://ctrl-up.ro/sitemap-jobs.xml

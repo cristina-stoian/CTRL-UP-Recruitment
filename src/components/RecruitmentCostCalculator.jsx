@@ -1,8 +1,10 @@
-import React, {useId, useState} from 'react';
+import React, {useId, useRef, useState} from 'react';
 import {
   advancedCostFields, calculateRecruitmentCost, defaultRecruitmentInputs, getRecruitmentBounds,
   quickCostGroups, updateRecruitmentInput, workloadField,
 } from '../recruitment-cost';
+
+import {track} from '../analytics';
 
 const euro = new Intl.NumberFormat('en-IE', {
   style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 2,
@@ -99,15 +101,25 @@ export function RecruitmentCostCalculator() {
   const [inputs, setInputs] = useState(defaultRecruitmentInputs);
   const [advancedEnabled, setAdvancedEnabled] = useState(false);
   const [draft, setDraft] = useState(null);
+  const measured = useRef(false);
   const simulatorId = useId();
   const results = calculateRecruitmentCost(inputs, advancedEnabled);
 
+  function measureCalculation(key, value) {
+    if (!measured.current && Number.isFinite(value) && updateRecruitmentInput(inputs, key, value)[key] !== inputs[key]) {
+      measured.current = true;
+      track('calculator_completed');
+    }
+  }
+
   function onNumberChange(key, text, value) {
+    measureCalculation(key, value);
     setDraft({key, text});
     setInputs(current => updateRecruitmentInput(current, key, value));
   }
 
   function onRangeChange(key, value) {
+    measureCalculation(key, value);
     setDraft(null);
     setInputs(current => updateRecruitmentInput(current, key, value));
   }
