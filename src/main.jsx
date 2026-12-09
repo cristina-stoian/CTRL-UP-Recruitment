@@ -54,7 +54,9 @@ function NoteArt({interactive = false}) {
       aria-label="Three colourful notes: technical expertise, human potential and long-term impact">
       <div className="art-orbit"/>
       <Foreground {...(interactive && {className: "note-foreground"})}>
-        <span className="art-spark" aria-hidden="true">✳</span>
+        <svg className="art-spark" aria-hidden="true" focusable="false" width="1em" height="1em" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.6">
+          <path d="M16 3v26M3 16h26M7 7l18 18M7 25 25 7"/>
+        </svg>
         {notes.map(({tone, lines, icon, size}) => (
           <div className={`sticky note-${tone}`} key={tone}>
             {interactive && <span className="note-glass glass-card" aria-hidden="true"/>}
