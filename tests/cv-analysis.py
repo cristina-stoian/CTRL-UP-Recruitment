@@ -69,10 +69,10 @@ class Mock(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps({'content': [{'type': 'text', 'text': json.dumps(assessment)}]}).encode())
 
 
-def upload(url, pdf):
+def upload(url, pdf, share=False):
     boundary = 'ctrlupSyntheticFixture'
     parts = []
-    for name, value in [('consent', 'da'), ('privacyVersion', VERSION)]:
+    for name, value in [('consent', 'da'), ('privacyVersion', VERSION), ('share_cv_with_ctrlup', '1' if share else '0')]:
         parts.append(f'Content-Disposition: form-data; name="{name}"\r\n\r\n{value}'.encode())
     parts.append(b'Content-Disposition: form-data; name="cv"; filename="synthetic.pdf"\r\nContent-Type: application/pdf\r\n\r\n' + pdf)
     body = b''.join(b'--' + boundary.encode() + b'\r\n' + p + b'\r\n' for p in parts) + b'--' + boundary.encode() + b'--\r\n'
@@ -138,11 +138,18 @@ try {
     note = directory/'note.txt'
     note.write_text('Synthetic attachment')
     attached = transformed('attached.pdf',[str(sample),'--add-attachment',str(note),'--'])
+    assert upload(url, attached)[0] == 400  # Missing option defaults to strict.
+    if not LIVE:
+        config.write_text(config.read_text().replace("return [", "return [\n'cv_allow_active_pdf_analysis'=>true,")
+                          .replace("'limit_per_ip_per_day'=>2", "'limit_per_ip_per_day'=>3"))
+        status, result = upload(url, attached)
+        assert status == 200 and result['cv_sharing']['status'] == 'not_requested'
+        assert upload(url, attached, share=True)[0] == 400
     for route in ['candidate-test','recruitment-test']:
         fixture_url = f'http://127.0.0.1:{port}/{route}'
         assert upload(fixture_url,compressed)[0] == 200
         assert upload(fixture_url,attached)[0] == 400
-    for fixture,code in [(b'',400),(b'%PDF-1.7\ncorrupt\n%%EOF',400),(b'x'*(5*1024*1024+1),413),(protected,400),(attached,400),(six,400)]:
+    for fixture,code in [(b'',400),(b'%PDF-1.7\ncorrupt\n%%EOF',400),(b'x'*(5*1024*1024+1),413),(protected,400),(six,400)]:
         actual, result = upload(url,fixture)
         assert actual == code, (actual, result.get('error'))
     for i, pdf in enumerate([compressed,document(PROFILES[1])]):

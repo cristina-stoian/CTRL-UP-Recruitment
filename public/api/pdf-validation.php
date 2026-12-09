@@ -41,7 +41,7 @@ function pdf_inspect_command(string $file, array $options): string
     return $output;
 }
 
-function pdf_validate(string $file, int $maxBytes, ?int $maxPages = null): void
+function pdf_validate(string $file, int $maxBytes, ?int $maxPages = null, bool $checkActiveContent = true): void
 {
     $size = filesize($file);
     if ($size === false || !is_readable($file) || !class_exists('finfo')) throw new RuntimeException('PDF validation is unavailable.');
@@ -72,6 +72,8 @@ function pdf_validate(string $file, int $maxBytes, ?int $maxPages = null): void
             if (is_array($value)) $inspect($value);
         }
     };
-    $inspect($info['qpdf'][1]);
+    if ($checkActiveContent) {
+        $inspect($info['qpdf'][1]);
+    }
     pdf_inspect_command($file, ['--check']);
 }

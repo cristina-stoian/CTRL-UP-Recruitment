@@ -95,7 +95,12 @@ if (!is_string($tmp) || !is_uploaded_file($tmp)) {
 $maxFileMb = max(1, min(5, (int) $settings['max_file_mb']));
 $maxBytes = $maxFileMb * 1024 * 1024;
 try {
-    pdf_validate($tmp, $maxBytes, min(5, max(1, (int) $settings['max_pages'])));
+    pdf_validate(
+        $tmp,
+        $maxBytes,
+        min(5, max(1, (int) $settings['max_pages'])),
+        $sharing === '1' || !($settings['cv_allow_active_pdf_analysis'] ?? false)
+    );
     $pdf = file_get_contents($tmp);
     if ($pdf === false || !function_exists('curl_init')) throw new RuntimeException();
 } catch (InvalidArgumentException $error) {

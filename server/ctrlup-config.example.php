@@ -8,6 +8,8 @@ return [
     'hash_salt' => 'REPLACE_WITH_RANDOM_PRIVATE_SALT',
     'model' => 'claude-haiku-5-5',
     'api_version' => '2026-10-21',
+    // Staging-only compatibility for AI analysis without CV sharing. Keep false in production.
+    'cv_allow_active_pdf_analysis' => false,
     'limit_per_ip_per_day' => 5,
     'limit_total_per_day' => 200,
     'data_dir' => __DIR__ . '/ctrlup-data',
