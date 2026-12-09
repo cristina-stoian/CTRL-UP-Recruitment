@@ -56,6 +56,9 @@ jobs:
       - name: Test Career Gallery
         run: php tests/career-gallery.test.php
 
+      - name: Test direct Google booking (mocked)
+        run: php server/test-google-booking.php
+
       - name: Build website
         run: npm run build
 

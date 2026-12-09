@@ -36,7 +36,7 @@ Run these private scripts with the same PHP version, private configuration and a
 | Daily | `php /private/career-maintenance.php purge /absolute/public_html` |
 | Daily | `php /private/purge-cv-consents.php /absolute/public_html` |
 
-Check exit codes, notification retries and expiry using disposable records. The separate `booking-reminders.php` depends on the historical direct-calendar implementation. Leave it unscheduled for the shipped Cal.com route.
+Check exit codes, notification retries and expiry using disposable records. The rewritten `booking-reminders.php` supports the staging-only Google booking integration. See [Google booking staging setup](GOOGLE_BOOKING_STAGING.md). Do not schedule it against production.
 
 ## Release and rollback
 

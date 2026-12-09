@@ -36,14 +36,21 @@ return [
         'transfers' => '', 'provider_retention' => '',
     ],
     'enquiry_retention_days' => 365,
-    'booking_google_calendar' => false,
-    'booking_google_meet' => false,
-    'booking_hostinger_email' => false,
+    // Direct Google Calendar booking, staging only. Keep real values outside the repository.
+    'google_booking' => [
+        'enabled' => false,
+        'origin' => 'https://staging.ctrl-up.ro',
+        'client_id' => '', 'client_secret' => '', 'refresh_token' => '',
+        'calendar_id' => '', // Dedicated staging calendar, not primary or production.
+        'blocking_calendar_ids' => [],
+        'management_key' => '', // Generate privately with openssl rand -hex 32.
+        'test_email' => '', // Only this attendee can be booked on staging.
+        'horizon_days' => 30, 'notice_minutes' => 120,
+        'email_enabled' => false, // Enable after verifying SMTP and installing private worker.
+    ],
     'cv_retention_days' => null, // Set an approved positive number before enabling sharing.
     'share_limit_per_ip_per_day' => 3,
     'share_limit_total_per_day' => 30,
-    'cal_event_path' => '', // Public account/event or team/name/event slug.
-    'cal_webhook_secret' => '', // Unique private event webhook secret, minimum 32 characters.
     'smtp' => [
         'host' => 'smtp.hostinger.com',
         'port' => 465,

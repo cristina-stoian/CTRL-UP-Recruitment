@@ -1,102 +1,55 @@
 <?php
 declare(strict_types=1);
-
-require_once __DIR__ . '/../dist/api/recruitment.php';
-
-set_error_handler(static function ($errno, $errstr, $errfile, $errline) {
-    if (!(error_reporting() & $errno)) return false;
-    throw new ErrorException($errstr, 0, $errno, $errfile, $errline);
-});
-
+// Private CLI worker: php /private/booking-reminders.php /absolute/public_html
+if (PHP_SAPI !== 'cli') exit(1);
+umask(0077);
+$root=realpath($argv[1]??'');
+if (!$root||!is_file($root.'/api/booking-service.php')) exit(1);
+$_SERVER['DOCUMENT_ROOT']=$root;
+require $root.'/api/booking-service.php';
 try {
-    $bookingConfig = booking_config();
-    if (!$bookingConfig || !$bookingConfig['reminderEnabled']) {
-        exit(0);
-    }
-
-    $settings = recruitment_settings();
-    $db = booking_db($settings);
-
-    $reminderHours = $bookingConfig['reminderHours'];
-    $reminderWindow = 300;
-
-    $reminderTimeMin = time() + ($reminderHours * 3600) - $reminderWindow;
-    $reminderTimeMax = time() + ($reminderHours * 3600) + $reminderWindow;
-
-    $query = $db->prepare('
-        SELECT id, visitor_name, visitor_email, meeting_start, google_meet_url
-        FROM bookings
-        WHERE status = "confirmed"
-        AND reminder_sent = 0
-        AND meeting_start BETWEEN ? AND ?
-    ');
-    $query->execute([$reminderTimeMin, $reminderTimeMax]);
-
-    $tz = new DateTimeZone($bookingConfig['timezone']);
-
-    while ($booking = $query->fetch(PDO::FETCH_ASSOC)) {
-        try {
-            $meetTime = new DateTime('@' . $booking['meeting_start']);
-            $meetTime->setTimezone($tz);
-            $timeStr = $meetTime->format('Y-m-d H:i') . ' ' . $tz->getName();
-
-            $mail = cv_smtp($settings);
-            $mail->clearAddresses();
-            $mail->addAddress($booking['visitor_email'], $booking['visitor_name']);
-            $mail->Subject = 'Reminder — Your upcoming CtrlUp meeting';
-
-            $rescheduleLink = getenv('APP_URL') ?: 'https://ctrl-up.ro';
-            $rescheduleLink .= '/reschedule.html?booking=' . urlencode($booking['id']);
-
-            $html = <<<HTML
-<html>
-<body style="font-family: 'Plus Jakarta Sans', sans-serif; color: #333;">
-<div style="max-width: 600px; margin: 0 auto; background: #fffaf1; padding: 40px; border-radius: 8px;">
-    <h1 style="color: #ff7a00; margin-bottom: 20px;">Reminder: Your upcoming CtrlUp meeting</h1>
-    <p>Hi {$booking['visitor_name']},</p>
-    <p>This is a reminder that your introductory call with CtrlUp is coming up:</p>
-    
-    <div style="background: white; padding: 20px; border-radius: 6px; margin: 20px 0; border-left: 4px solid #ff7a00;">
-        <p><strong>Meeting Time:</strong> $timeStr</p>
-        <p><strong>Google Meet Link:</strong> <a href="{$booking['google_meet_url']}" style="color: #ff7a00;">Join the meeting</a></p>
-        <p><strong>Booking Reference:</strong> {$booking['id']}</p>
-    </div>
-    
-    <p><a href="{$booking['google_meet_url']}" style="display: inline-block; background: #ff7a00; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Join meeting</a></p>
-    
-    <p style="margin-top: 30px;">
-        <a href="$rescheduleLink" style="color: #ff7a00; text-decoration: none; margin-right: 20px;">Reschedule</a> |
-        <a href="$rescheduleLink?cancel=1" style="color: #666; text-decoration: none;">Cancel</a>
-    </p>
-    
-    <p style="color: #999; font-size: 12px; margin-top: 30px;">If you have any questions, contact us at contact@ctrl-up.ro</p>
-</div>
-</body>
-</html>
-HTML;
-
-            $mail->msgHTML($html);
-            $mail->AltBody = "Hi {$booking['visitor_name']},\n\nReminder: Your CtrlUp meeting is at $timeStr\n\n"
-                . "Join: {$booking['google_meet_url']}\n"
-                . "Reference: {$booking['id']}\n\n"
-                . "Contact: contact@ctrl-up.ro";
-
-            if ($mail->send()) {
-                $db->prepare('UPDATE bookings SET reminder_sent = 1 WHERE id = ?')->execute([$booking['id']]);
-
-                $mail->clearAddresses();
-                $mail->addAddress($bookingConfig['notificationEmail']);
-                $mail->Subject = 'Meeting reminder sent — ' . $booking['visitor_name'];
-                $mail->Body = "Reminder sent for booking {$booking['id']} at $timeStr";
-                $mail->send();
-            }
-        } catch (Throwable $e) {
-            error_log("BOOKING REMINDER ERROR for {$booking['id']}: " . $e->getMessage());
+    $s=booking_settings(); $b=$s['google_booking'];
+    if (($b['email_enabled']??false)!==true) exit(0);
+    booking_lock($s,function() use($s,$b) {
+        $db=booking_db($s); $g=null;
+        // Reconcile up to five uncertain provider outcomes. Do not retry an event creation from cron.
+        $pending=$db->query("SELECT * FROM bookings WHERE state IN ('creating','moving','cancelling') ORDER BY updated LIMIT 5")->fetchAll();
+        foreach ($pending as $r) {
+            $g??=new BookingGoogle($b);
+            try { booking_reconcile($db,$g,$r); }
+            catch (Throwable) { error_log('CTRL-UP booking requires manual reconciliation.'); }
+            $db->prepare('UPDATE bookings SET updated=? WHERE id=?')->execute([time(),$r['id']]);
         }
-    }
-
+        $rows=$db->query("SELECT * FROM bookings WHERE state IN ('confirmed','cancelled') AND expires>".time()." AND (mailed_version<version OR internal_version<version OR (state='confirmed' AND (meet='' OR (reminder_version<version AND start<".(time()+86400)." AND start>".time().")))) ORDER BY updated LIMIT 3")->fetchAll();
+        foreach ($rows as $r) {
+            // Google conference creation is asynchronous. Do not send confirmation until the link exists.
+            if ($r['state']==='confirmed' && $r['meet']==='') {
+                $g??=new BookingGoogle($b); $e=$g->get($r['id']);
+                if (!$e) continue;
+                $r=booking_confirm($db,$r,$e,(int)$r['start']);
+                if ($r['meet']==='') continue;
+            }
+            $when=(new DateTimeImmutable('@'.$r['start']))->setTimezone(new DateTimeZone(BOOKING_TZ))->format('D, d M Y H:i T');
+            $link=BOOKING_ORIGIN.'/book-a-call.html#manage='.$r['id'].'.'.booking_manage_token($b,$r['id']);
+            $cancelled=$r['state']==='cancelled'; $label=$cancelled?'Cancelled':((int)$r['version']>1?'Rescheduled':'Confirmed');
+            foreach (['mailed_version','internal_version','reminder_version'] as $field) {
+                if ((int)$r[$field]>=(int)$r['version']) continue;
+                if ($field==='reminder_version' && ($cancelled||(int)$r['start']<=time()||(int)$r['start']>time()+86400)) continue;
+                // Expired appointments must not generate late confirmations or reminders.
+                if (!$cancelled && (int)$r['start']<=time()) continue;
+                $mail=cv_smtp($s); $mail->clearAllRecipients();
+                $internal=$field==='internal_version';
+                $mail->addAddress($internal?$b['test_email']:$r['email']);
+                $mail->Subject='[STAGING] CTRL-UP — '.($field==='reminder_version'?'Meeting reminder':$label);
+                $mail->Body="CTRL-UP introductory call\nStatus: $label\nTime: $when (Europe/Bucharest)\nReference: ".$r['id']."\n";
+                if ($internal) $mail->Body.="Name: ".$r['name']."\nCompany: ".$r['company']."\nEmail: ".$r['email']."\nTopic: ".$r['topic']."\n";
+                elseif (!$cancelled) $mail->Body.="Google Meet: ".$r['meet']."\nManage booking: $link\n";
+                if (!$mail->send()) throw new RuntimeException('Booking email failed.');
+                $db->prepare("UPDATE bookings SET $field=? WHERE id=?")->execute([$r['version'],$r['id']]);
+            }
+        }
+        $db->prepare("DELETE FROM bookings WHERE expires<=? AND state IN ('confirmed','cancelled')")->execute([time()]);
+        // Pending/ambiguous mutations are deliberately not deleted: reconcile manually before releasing a slot.
+    });
     exit(0);
-} catch (Throwable $e) {
-    error_log("BOOKING REMINDER WORKER ERROR: " . $e->getMessage());
-    exit(1);
-}
+} catch (Throwable) { error_log('CTRL-UP staging booking worker unavailable; inspect private records.'); exit(1); }

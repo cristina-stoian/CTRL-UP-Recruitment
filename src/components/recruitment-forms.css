@@ -18,5 +18,12 @@
 .recruit-progress { display: grid; gap: 8px; margin-block: 20px; }
 .recruit-progress progress { width: 100%; height: 6px; accent-color: #aa530a; }
 .enquiry-trap { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.booking-page iframe { width: 100%; height: 760px; border: 0; margin-block: 30px; }
+ .booking-page .booking-panel { margin-block: 26px; padding: clamp(18px,4vw,36px); }
+.booking-page .booking-slots { display:grid; grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); gap:8px; margin-block:16px; }
+.booking-page .booking-slots button { font:inherit; border:1px solid #b7ada0; border-radius:10px; padding:10px; background:#fffdfa; color:var(--dark); cursor:pointer; }
+.booking-page .booking-slots button[aria-pressed=true] { border-color:#9c4600; background:#ffe6ca; font-weight:650; }
+.booking-page .booking-slots button:disabled { opacity:.5; cursor:default; }
+.booking-page .booking-date { max-width: 340px; }
+.booking-page .booking-status { overflow-wrap:anywhere; }
+.booking-page form { margin-top:24px; }
 @media(max-width:600px){ .recruit-fields { grid-template-columns: 1fr; } }

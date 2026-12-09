@@ -1,7 +1,6 @@
-import {BusinessNotice, TalentNotice, PolicyLink} from './PrivacyNotices';
+import {BusinessNotice, TalentNotice} from './PrivacyNotices';
 import terms from '../privacy-terms.json';
 import React, {useEffect, useRef, useState} from 'react';
-import {config} from '../config';
 import './recruitment-forms.css';
 
 function useResource(url) {
@@ -101,10 +100,4 @@ export function RecruitmentForm({route}) {
   </section>;
 }
 
-export function BookingPage() {
-  const {data, error} = useResource('/api/booking.php');
-  return <section className="section-shell recruitment-page booking-page"><p className="eyebrow">Get in touch</p><h1>Book an introductory call.</h1>
-    {data?.url ? <><p className="privacy-note">Cal.com uses your name, email, company and appointment details to check availability, arrange the call and manage changes. {data.googleCalendar && 'Google Calendar manages the calendar event. '}{data.googleMeet && 'Google Meet provides the meeting link. '}{data.hostingerEmail && 'Hostinger Email delivers internal booking notifications. '}See our <PolicyLink section="#booking"/>.</p><iframe src={data.embedUrl} title="Select an appointment and book your introductory call"/><a href={data.url}>Open the scheduling calendar</a></> :
-    <p role="status">{error || data ? <>Online scheduling is currently unavailable. Email <a href={'mailto:' + config.email}>{config.email}</a> to arrange a call.</> : 'Loading calendar…'}</p>}
-  </section>;
-}
+export {BookingPage} from './BookingPage';
