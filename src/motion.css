@@ -358,8 +358,14 @@
 /* Keep the optical surface separate so the lettering and icons stay sharp. */
 .note-icon { display: block; line-height: 0; }
 .note-art:focus-visible { outline: 3px solid var(--orange-dark); outline-offset: 4px; border-radius: 20px; }
-.note-art--interactive { transform-style: preserve-3d; isolation: auto; }
-.note-art--interactive .art-orbit { background: #ffe6ca; }
+.note-art--interactive { isolation: isolate; }
+.note-art--interactive .art-orbit { background: #ffe6ca; pointer-events: none; }
+.note-art--interactive .note-foreground {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform-style: preserve-3d;
+}
 .note-art--interactive .art-spark { color: #ff7900; }
 .note-art--interactive .art-arrow { translate: 0 0 84px; }
 

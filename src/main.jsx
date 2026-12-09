@@ -46,22 +46,25 @@ const notes = [
 ];
 
 function NoteArt({interactive = false}) {
+  const Foreground = interactive ? 'div' : React.Fragment;
   return (
     <HoverNotes enabled={interactive} role="img"
       aria-label="Three colourful notes: technical expertise, human potential and long-term impact">
       <div className="art-orbit"/>
-      <span className="art-spark" aria-hidden="true">✳</span>
-      {notes.map(({tone, lines, icon, size}) => (
-        <div className={`sticky note-${tone}`} key={tone}>
-          {interactive && <span className="note-glass glass-card" aria-hidden="true"/>}
-          <span className="note-icon"><Icon name={icon} size={size}/></span>
-          <span className="note-label">{lines[0]}<br/>{lines[1]}</span>
-        </div>
-      ))}
-      <svg className="art-arrow" viewBox="0 0 150 80" fill="none" aria-hidden="true">
-        <path d="M5 5c12 51 65 73 103 30 13-16 4-27-8-17-15 15 10 42 40 33m-14-10 14 10-15 10"
-          stroke="#111" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
-      </svg>
+      <Foreground {...(interactive && {className: "note-foreground"})}>
+        <span className="art-spark" aria-hidden="true">✳</span>
+        {notes.map(({tone, lines, icon, size}) => (
+          <div className={`sticky note-${tone}`} key={tone}>
+            {interactive && <span className="note-glass glass-card" aria-hidden="true"/>}
+            <span className="note-icon"><Icon name={icon} size={size}/></span>
+            <span className="note-label">{lines[0]}<br/>{lines[1]}</span>
+          </div>
+        ))}
+        <svg className="art-arrow" viewBox="0 0 150 80" fill="none" aria-hidden="true">
+          <path d="M5 5c12 51 65 73 103 30 13-16 4-27-8-17-15 15 10 42 40 33m-14-10 14 10-15 10"
+            stroke="#111" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </Foreground>
     </HoverNotes>
   );
 }
