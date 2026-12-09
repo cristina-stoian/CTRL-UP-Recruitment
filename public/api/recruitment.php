@@ -38,9 +38,6 @@ function recruitment_document(array $upload): array
     if ($ext === 'pdf') {
         career_candidate_pdf($upload);
         $bytes = file_get_contents($file);
-        if (preg_match('~/(?:JavaScript|JS|Launch|EmbeddedFile|RichMedia|Encrypt)\b~', $bytes)) {
-            throw new InvalidArgumentException('Choose a PDF without active content or password protection.');
-        }
     } elseif ($ext === 'docx') {
         $zip = new ZipArchive();
         if ($zip->open($file, ZipArchive::RDONLY) !== true) throw new InvalidArgumentException('Invalid DOCX document.');

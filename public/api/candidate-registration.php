@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/pdf-validation.php';
 
 require_once __DIR__ . '/career-jobs.php';
 
@@ -144,16 +145,7 @@ function career_candidate_pdf(mixed $upload): string
     if ($upload['error'] !== UPLOAD_ERR_OK || !is_string($temporary) || !is_uploaded_file($temporary)) {
         throw new InvalidArgumentException('The upload could not be completed. Choose a PDF and try again.');
     }
-    $size = @filesize($temporary);
-    if ($size !== false && $size > CAREER_CV_MAX_BYTES) {
-        throw new InvalidArgumentException('Your CV must be 5 MB or smaller.', 413);
-    }
-    $pdf = $size ? @file_get_contents($temporary, false, null, 0, CAREER_CV_MAX_BYTES + 1) : false;
-    if ($pdf === false || strlen($pdf) !== $size || !preg_match('/\A%PDF-\d\.\d[\r\n]/', $pdf)
-        || (new finfo(FILEINFO_MIME_TYPE))->buffer($pdf) !== 'application/pdf'
-        || !preg_match('/%%EOF[\x00\x09\x0a\x0c\x0d\x20]*\z/', substr($pdf, -2048))) {
-        throw new InvalidArgumentException('Please upload a valid PDF CV.');
-    }
+    pdf_validate($temporary, CAREER_CV_MAX_BYTES);
     return $temporary;
 }
 

@@ -22,6 +22,7 @@ function fail(int $status, string $message): void
 }
 
 require __DIR__ . '/cv-sharing.php';
+require_once __DIR__ . '/pdf-validation.php';
 
 try {
     $config = cv_config();
@@ -94,30 +95,18 @@ if (!is_string($tmp) || !is_uploaded_file($tmp)) {
 $maxFileMb = max(1, min(5, (int) $settings['max_file_mb']));
 $maxBytes = $maxFileMb * 1024 * 1024;
 try {
-    $size = filesize($tmp);
-    $pdf = $size !== false && $size > 0 && $size <= $maxBytes
-        ? file_get_contents($tmp, false, null, 0, $maxBytes + 1)
-        : false;
+    pdf_validate($tmp, $maxBytes, min(5, max(1, (int) $settings['max_pages'])));
+    $pdf = file_get_contents($tmp);
+    if ($pdf === false || !function_exists('curl_init')) throw new RuntimeException();
+} catch (InvalidArgumentException $error) {
+    $validationError = [$error->getCode() === 413 ? 413 : 400, $error->getMessage()];
+} catch (Throwable) {
+    error_log('CTRL-UP PDF validation or analysis dependency unavailable.');
+    $validationError = [503, 'PDF analysis is temporarily unavailable. Please try again later.'];
 } finally {
     @unlink($tmp);
 }
-if ($size !== false && $size > $maxBytes) {
-    fail(413, 'Your PDF must be ' . $maxFileMb . ' MB or smaller.');
-}
-if ($pdf === false || strncmp($pdf, '%PDF-', 5) !== 0
-    || (new finfo(FILEINFO_MIME_TYPE))->buffer($pdf) !== 'application/pdf'
-    || !preg_match('/%%EOF[\x00\x09\x0a\x0c\x0d\x20]*\z/', substr($pdf, -2048))) {
-    fail(400, 'Please upload a valid PDF.');
-}
-// Reject common active-content tokens in the file. This is not a malware scanner.
-if (preg_match('~/(?:JavaScript|JS|Launch|EmbeddedFile|RichMedia|Encrypt)\b~i', $pdf)) {
-    fail(400, 'Please export a plain PDF without scripts, attachments or password protection.');
-}
-
-$pageCount = preg_match_all('#/Type\s*/Page(?![a-zA-Z])#', $pdf);
-if ($pageCount > (int) $settings['max_pages']) {
-    fail(400, 'Your CV must be ' . (int) $settings['max_pages'] . ' pages or fewer.');
-}
+if (isset($validationError)) fail(...$validationError);
 
 try {
     $settings['data_dir'] = cv_data_directory((string) $settings['data_dir']);
@@ -178,6 +167,7 @@ Write all user-facing feedback in English, addressing the candidate directly in 
 - verdict: o propoziție care rezumă situația.
 - strengths: 2 puncte forte reale.
 - fixes: exact 3 îmbunătățiri, în ordinea priorității, fiecare o propoziție acționabilă; când ajută, dă un exemplu scurt de reformulare.
+Tie each recommendation to evidence in this document. Frame missing evidence as a suggestion, never a conclusion about the person. Do not infer credentials, traits or job suitability. Never invent metrics in example rewrites.
 Nu inventa informații care nu apar în CV și nu repeta date personale (nume, telefon, email, adresă).
 PROMPT;
 
@@ -263,7 +253,7 @@ unset($ch, $requestBody);
 
 if ($rawResponse === false) {
     error_log('CTRL-UP Claude request failed with cURL code ' . $curlErrorCode);
-    fail_service($settings, 502, 'We could not reach the analysis service. Please try again in a few minutes.');
+    fail(502, 'We could not reach the analysis service. Please try again in a few minutes.');
 }
 
 $apiResponse = json_decode((string) $rawResponse, true);
@@ -271,9 +261,9 @@ $apiResponse = json_decode((string) $rawResponse, true);
 if ($httpStatus !== 200) {
     error_log("CTRL-UP Claude returned HTTP $httpStatus.");
     if ($httpStatus === 429 || $httpStatus === 529) {
-        fail_service($settings, 503, 'The analysis service is busy. Please try again in a few minutes.');
+        fail(503, 'The analysis service is busy. Please try again in a few minutes.');
     }
-    fail_service($settings, 502, 'CV analysis could not be completed. Please try again later.');
+    fail(502, 'CV analysis could not be completed. Please try again later.');
 }
 
 $text = '';
@@ -284,9 +274,9 @@ foreach (($apiResponse['content'] ?? []) as $block) {
 }
 $analysis = json_decode($text, true);
 
-if (!is_array($analysis) || !isset($analysis['is_cv'])) {
+if (!is_array($analysis) || !is_bool($analysis['is_cv'] ?? null)) {
     error_log('CTRL-UP Claude returned an unreadable analysis.');
-    fail_service($settings, 502, 'We could not complete the analysis. Please try again.');
+    fail(502, 'We could not complete the analysis. Please try again.');
 }
 
 if ($analysis['is_cv'] !== true) {
@@ -304,7 +294,10 @@ $labels = [
 $categories = [];
 $total = 0;
 foreach ($labels as $key => $label) {
-    $score = max(0, min(25, (int) ($analysis[$key]['score'] ?? 0)));
+    $score = $analysis[$key]['score'] ?? null;
+    if (!is_int($score) || $score < 0 || $score > 25 || !is_string($analysis[$key]['comment'] ?? null) || trim($analysis[$key]['comment']) === '') {
+        fail(502, 'The analysis service returned incomplete feedback. Please try again later.');
+    }
     $total += $score;
     $categories[] = [
         'key' => $key,
@@ -315,16 +308,16 @@ foreach ($labels as $key => $label) {
     ];
 }
 
-$cleanList = static function ($items, int $limit): array {
-    $out = [];
-    foreach ((array) $items as $item) {
-        $item = trim((string) $item);
-        if ($item !== '') {
-            $out[] = $item;
-        }
+foreach (['strengths' => 2, 'fixes' => 3] as $field => $count) {
+    $items = $analysis[$field] ?? null;
+    if (!is_array($items) || !array_is_list($items) || count($items) !== $count
+        || count(array_filter($items, static fn($item) => is_string($item) && trim($item) !== '')) !== $count) {
+        fail(502, 'The analysis service returned incomplete feedback. Please try again later.');
     }
-    return array_slice($out, 0, $limit);
-};
+}
+if (!is_string($analysis['verdict'] ?? null) || trim($analysis['verdict']) === '') {
+    fail(502, 'The analysis service returned incomplete feedback. Please try again later.');
+}
 
 $cvSharing = $sharing === '1'
     ? cv_share($settings, $pdf, (string) ($upload['name'] ?? 'cv.pdf'))
@@ -336,7 +329,7 @@ respond(200, [
     'score' => $total,
     'verdict' => trim((string) ($analysis['verdict'] ?? '')),
     'categories' => $categories,
-    'strengths' => $cleanList($analysis['strengths'] ?? [], 3),
-    'fixes' => $cleanList($analysis['fixes'] ?? [], 3),
+    'strengths' => $analysis['strengths'],
+    'fixes' => $analysis['fixes'],
     'cv_sharing' => $cvSharing,
 ]);

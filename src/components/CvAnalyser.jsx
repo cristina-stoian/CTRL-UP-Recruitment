@@ -97,7 +97,7 @@ export function CvAnalyser() {
       setFile(null);
       return;
     }
-    if (!/\.pdf$/i.test(selected.name) || (selected.type && !['application/pdf', 'application/octet-stream'].includes(selected.type))) {
+    if (!/\.pdf$/i.test(selected.name)) {
       setFile(null);
       setError('Please choose a PDF file.');
     } else if (selected.size === 0 || selected.size > MAX_PDF_SIZE) {

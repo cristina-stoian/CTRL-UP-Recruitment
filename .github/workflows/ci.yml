@@ -53,6 +53,11 @@ jobs:
       - name: Test recruitment calculator and analytics
         run: node --test tests/*.test.js
 
+      - name: Test PDF uploads and CV analysis (synthetic, mocked provider)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y qpdf
+          python3 tests/cv-analysis.py
+
       - name: Test Career Gallery
         run: php tests/career-gallery.test.php
 

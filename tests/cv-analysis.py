@@ -1,0 +1,156 @@
+"""Synthetic multipart endpoint test. Pass --live to use the private local Anthropic configuration."""
+import base64
+import contextlib
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+ROOT = Path(__file__).resolve().parents[1]
+LIVE = '--live' in sys.argv
+VERSION = json.loads((ROOT / 'src/privacy-terms.json').read_text())['version']
+PROFILES = [
+    ['Platform Engineer', 'Summary: Infrastructure engineer focused on reliable software releases.',
+     'Experience', 'Platform Engineer | Example Systems | 2022 - present',
+     'Automated Kubernetes releases and reduced median deployment time from 20 to 12 minutes.',
+     'Introduced rollback checks and maintained Terraform modules for three services.',
+     'Systems Engineer | Example Labs | 2019 - 2022', 'Maintained Linux build agents and monitored CI pipelines.',
+     'Skills: Linux, Kubernetes, Terraform, Python', 'Education: BS Computer Science, 2019'],
+    ['Programme Manager', 'Summary: Programme delivery and stakeholder coordination.',
+     'Experience', 'Programme Manager | Example Services | 2021 - present',
+     'Coordinated three delivery teams and chaired monthly stakeholder risk reviews.',
+     'Established a dependency register for a multi-team migration programme.',
+     'Project Coordinator | Example Studio | 2018 - 2021', 'Tracked delivery milestones and prepared budget reports.',
+     'Skills: programme planning, risk management, stakeholder communication', 'Education: BA Business, 2018']
+]
+
+
+def document(profile):
+    lines = ['Alex Example | Curriculum Vitae', 'alex@example.invalid', *profile]
+    text = ('BT /F1 11 Tf 42 752 Td 17 TL ' + ' T* '.join(f'({line}) Tj' for line in lines) + ' ET').encode()
+    objects = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+               b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+               b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+               f'<< /Length {len(text)} >>\nstream\n'.encode() + text + b'\nendstream',
+               b'<< /Subject (An ordinary /JS metadata example) >>']
+    data = b'%PDF-1.4\n'
+    offsets = []
+    for i, obj in enumerate(objects, 1):
+        offsets.append(len(data))
+        data += f'{i} 0 obj\n'.encode() + obj + b'\nendobj\n'
+    start = len(data)
+    data += b'xref\n0 7\n0000000000 65535 f \n'
+    data += b''.join(f'{n:010} 00000 n \n'.encode() for n in offsets)
+    return data + f'trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode()
+
+
+class Mock(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        message = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        pdf = base64.b64decode(message['messages'][0]['content'][0]['source']['data'])
+        assert pdf.startswith(b'%PDF')
+        assessment = {k: {'score': 15, 'comment': 'Describe the outcome of the listed project.'}
+                      for k in ['structura', 'impact', 'claritate', 'ats']}
+        assessment.update(is_cv=True, verdict='Synthetic response.', strengths=['Clear role.', 'Relevant project.'],
+                          fixes=['Add context.', 'Explain scope.', 'Describe outcomes.'])
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(json.dumps({'content': [{'type': 'text', 'text': json.dumps(assessment)}]}).encode())
+
+
+def upload(url, pdf):
+    boundary = 'ctrlupSyntheticFixture'
+    parts = []
+    for name, value in [('consent', 'da'), ('privacyVersion', VERSION)]:
+        parts.append(f'Content-Disposition: form-data; name="{name}"\r\n\r\n{value}'.encode())
+    parts.append(b'Content-Disposition: form-data; name="cv"; filename="synthetic.pdf"\r\nContent-Type: application/pdf\r\n\r\n' + pdf)
+    body = b''.join(b'--' + boundary.encode() + b'\r\n' + p + b'\r\n' for p in parts) + b'--' + boundary.encode() + b'--\r\n'
+    req = urllib.request.Request(url, body, {'Content-Type': 'multipart/form-data; boundary=' + boundary})
+    try:
+        with urllib.request.urlopen(req, timeout=100) as response:
+            return response.status, json.load(response)
+    except urllib.error.HTTPError as error:
+        return error.code, json.load(error)
+
+
+with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as cleanup:
+    directory = Path(tmp)
+    config = directory / 'config.php'
+    mock = HTTPServer(('127.0.0.1', 0), Mock)
+    threading.Thread(target=mock.serve_forever, daemon=True).start()
+    cleanup.callback(mock.server_close)
+    cleanup.callback(mock.shutdown)
+    config.write_text("""<?php
+$c = getenv('CV_TEST_LIVE') ? require getenv('CV_TEST_CONFIG') : [];
+return [
+'anthropic_api_key'=>$c['anthropic_api_key'] ?? 'synthetic-key',
+'model'=>$c['model'] ?? 'claude-haiku-5-5',
+'api_version'=>$c['api_version'] ?? '2026-10-21',
+'api_url'=>getenv('CV_TEST_LIVE') ? 'https://api.anthropic.com/v1/messages' : getenv('CV_TEST_MOCK'),
+'data_dir'=>__DIR__.'/data','hash_salt'=>str_repeat('synthetic',4),'limit_per_ip_per_day'=>2,
+];""")
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        port = sock.getsockname()[1]
+    env = dict(os.environ, CTRLUP_CONFIG_PATH=str(config), CV_TEST_CONFIG=str(ROOT / 'ctrlup-config.php'),
+               CV_TEST_LIVE='1' if LIVE else '', CV_TEST_MOCK=f'http://127.0.0.1:{mock.server_port}/')
+    router = directory / 'router.php'
+    router.write_text("""<?php
+if (!in_array($_SERVER['REQUEST_URI'], ['/candidate-test','/recruitment-test'],true)) return false;
+require $_SERVER['DOCUMENT_ROOT'].'/api/recruitment.php';
+try {
+    if ($_SERVER['REQUEST_URI'] === '/candidate-test') career_candidate_pdf($_FILES['cv']);
+    else recruitment_document($_FILES['cv']);
+    echo '{"ok":true}';
+} catch (InvalidArgumentException $e) {http_response_code(400); echo '{"ok":false}';}
+""")
+    server = subprocess.Popen(['php','-d','upload_max_filesize=5M','-d','post_max_size=8M','-S',
+                               f'127.0.0.1:{port}','-t',str(ROOT/'public'),str(router)],env=env,stderr=subprocess.DEVNULL)
+    cleanup.callback(server.wait)
+    cleanup.callback(server.terminate)
+    for attempt in range(60):
+        try:
+            socket.create_connection(('127.0.0.1',port),.1).close()
+            break
+        except OSError:
+            time.sleep(.05)
+    url = f'http://127.0.0.1:{port}/api/analyze-cv.php'
+    sample = directory/'cv.pdf'
+    sample.write_bytes(document(PROFILES[0]))
+    def transformed(name, args):
+        target = directory / name
+        subprocess.run(['qpdf', *args, str(target)], check=True)
+        return target.read_bytes()
+    protected = transformed('encrypted.pdf',['--encrypt','synthetic','owner', '256','--',str(sample)])
+    compressed = transformed('compressed.pdf',['--object-streams=generate',str(sample)])
+    six = transformed('six.pdf',['--empty','--pages', *([str(sample)] * 6),'--'])
+    note = directory/'note.txt'
+    note.write_text('Synthetic attachment')
+    attached = transformed('attached.pdf',[str(sample),'--add-attachment',str(note),'--'])
+    for route in ['candidate-test','recruitment-test']:
+        fixture_url = f'http://127.0.0.1:{port}/{route}'
+        assert upload(fixture_url,compressed)[0] == 200
+        assert upload(fixture_url,attached)[0] == 400
+    for fixture,code in [(b'',400),(b'%PDF-1.7\ncorrupt\n%%EOF',400),(b'x'*(5*1024*1024+1),413),(protected,400),(attached,400),(six,400)]:
+        actual, result = upload(url,fixture)
+        assert actual == code, (actual, result.get('error'))
+    for i, pdf in enumerate([compressed,document(PROFILES[1])]):
+        status, result = upload(url,pdf)
+        assert status == 200, (status,result.get('error'))
+        assert result['ok'] and len(result['categories'])==4 and len(result['fixes'])==3
+        assert result['cv_sharing']['status']=='not_requested'
+        if LIVE:
+            print('Synthetic profile', i+1, result['fixes'])
+    assert upload(url,compressed)[0]==429
+    print('PASS multipart validation, two analysis responses and quota;', 'live Anthropic' if LIVE else 'mock Anthropic')

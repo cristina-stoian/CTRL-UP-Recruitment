@@ -12,6 +12,11 @@ Configure PHPMailer with `smtp.host=smtp.hostinger.com`, the full authenticated 
 
 `POST /api/analyze-cv.php` accepts a PDF up to 5 MB with analysis consent. Configure `anthropic_api_key`, the provisioned `model`, supported `api_version`, private storage and a random salt. Preserve the existing four 25-point criteria, English comments, strengths and recommendations. The example analysis limits are 5 per IP and 200 total per day.
 
+All PDF upload paths require qpdf 11+ with JSON v2, PHP Fileinfo and enabled `proc_open`. Install a maintained qpdf release in the web PHP worker's PATH or set `CTRLUP_QPDF` to its absolute executable path. Verify these through the site's PHP SAPI, which may differ from SSH. Enable file uploads, set `upload_max_filesize=5M`, `post_max_size=8M` or higher, and verify a writable, non-public temporary directory. Missing validation support fails closed; confirm availability on staging before any rollout. Keep cURL, TLS verification, the private configuration and writable private quota directory enabled. After dispatch, failed analyses consume a quota slot because the provider may already have processed the document.
+
+Run `python3 tests/cv-analysis.py` for synthetic multipart tests against a local provider mock. The explicit `--live` flag uses the private local Anthropic settings and sends two synthetic CVs to the official API. It uses temporary storage and disables sharing.
+
+
 Email sharing has separate consent, quota and expiry. Set an approved positive `cv_retention_days` and the two `share_limit_*_per_day` fields before enabling it. An opted-in message contains the original PDF, reference, date and consent confirmation. Sharing failure is reported separately from successful feedback. See [privacy operations](PRIVACY_AND_GDPR.md).
 
 ## Jooble Romania and candidate assessments
