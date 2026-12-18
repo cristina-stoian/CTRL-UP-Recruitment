@@ -47,13 +47,32 @@ The Bash wrapper reads the password silently with `IFS= read -r -s` and pipes it
 php -r '$c=require "ctrlup-config.php"; (new PDO("sqlite:".$c["data_dir"]."/operations-staging.sqlite"))->exec("DELETE FROM sessions");'
 ```
 
+## Integration audit
+
+The admin logo uses the public 5px gap on both sign-in and navigation. The admin stylesheet mirrors the public palette in src/styles.css and bundles Inter and Plus Jakarta Sans locally. Public pages and tracking remain separate.
+
+All results below refer to automated tests against temporary private storage. Every submission goes to the read-only Inbox and contributes to the selected period’s submission count and daily totals. Storage names are relative to the configured private data directory except for Jooble.
+
+| Website feature | Backend endpoint | Storage source | Admin destination | Test result | Remaining limitations |
+| --- | --- | --- | --- | --- | --- |
+| General Contact | /api/enquiries.php | recruitment/enquiries.sqlite for companies, recruitment/talent.sqlite for candidates | General contact, company enquiries for companies only | Pass, both variants | No SMTP delivery test |
+| Talent Network | /api/enquiries.php | recruitment/talent.sqlite | Talent network, registrations | Pass, four form steps and consent | No document access |
+| Hiring Requests | /api/enquiries.php | recruitment/enquiries.sqlite | Hiring request, company enquiries | Pass | Attachments excluded |
+| Proposal Requests | /api/enquiries.php | recruitment/enquiries.sqlite | Proposal, company enquiries | Pass | Notification delivery unverified |
+| Partnership Enquiries | /api/enquiries.php | recruitment/enquiries.sqlite | Partnership, company enquiries | Pass | Notification delivery unverified |
+| Jooble registration | /api/candidates/register → register.php | candidate_data_dir/registration-*/profile.json | Jooble, registrations, selected job and skills | Pass, server-selected title and additional skills | Synthetic listings, Hostinger rewrite unverified |
+| Shared CV | /api/analyze-cv.php | cv-consents.json | Shared CV receipts | Pass, opt-out, opt-in, failed send and duplicate | Simulated Claude and SMTP, no analysis or PDF |
+| Calendar booking | /api/booking.php | recruitment/booking-google/bookings.sqlite | Booking and next meetings | Pass, retry, reschedule, cancellation and expiry | Mock Google transport, no live invitations |
+
+The browser tests submit the public React forms and read Operations through its authenticated API. The provider suite uses a temporary copy of the booking handler with an injected offline Google transport, a local Jooble fixture, a mock Claude server and an offline mail class. The tests do not establish live Hostinger permissions, provider connectivity or staging authentication. GitHub Actions deployment success confirms the staging transfer only. Use the existing administrator for the separate Basic Auth and read-only smoke checks above. No configuration change, reprovisioning or data migration is required.
+
 ## Source definitions
 
 - recruitment/talent.sqlite and recruitment/enquiries.sqlite supply submissions by submitted UTC. Expired entries and document columns are excluded. Hiring, commercial proposal, recruitment partnership and company general contacts count as company enquiries.
-- Jooble registration-*/profile.json supplies explicitly registered unexpired profiles. Only selected contact and opportunity fields are returned. Total registrations counts retained Talent Network and Jooble records across all dates. New registrations uses the selected inclusive UTC range. These are submissions, so a person registering twice counts twice.
+- Jooble registration-*/profile.json supplies explicitly registered unexpired profiles. Only selected contact and opportunity fields are returned. Once assessmentExpiresAt passes, opportunity details are omitted even if future-contact permission still retains the profile. Total registrations counts retained Talent Network and Jooble records across all dates. New registrations uses the selected inclusive UTC range. These are submissions, so a person registering twice counts twice.
 - cv-consents.json supplies only unexpired sent receipts with affirmative sharing consent. The mixed ledger also holds consent decisions. Analysis results, PDFs and contact details are unavailable from these receipts. Other decisions are omitted.
-- recruitment/booking-google/bookings.sqlite supplies bookings by creation time. Upcoming meetings show up to five confirmed future starts across all dates. No Calendar calls, meeting URLs or management tokens.
-- Recent activity is submission activity. Overview defaults to 30 UTC days and shows the latest five active dates. Missing stores contribute no rows. Confirm paths before interpreting empty results. Filtering, sorting and pagination run in PHP over a per-request in-memory scan with 15 rows per page. Benchmark before increasing volume. No persisted index or submission copy.
+- recruitment/booking-google/bookings.sqlite supplies bookings by creation time. Expired bookings are excluded. Rescheduling changes the time on the same reference. Cancellation retains history until expiry. Upcoming meetings show up to five confirmed future starts across all dates. No Calendar calls, meeting URLs or management tokens.
+- Recent activity is submission activity. Overview defaults to 30 UTC days and shows the latest five active dates. A partial-results warning lists missing, unreadable or malformed sources by friendly name. Readable records remain available. Treat totals as incomplete while this warning appears. A valid empty store raises no warning. A missing store may mean its first submission has yet to arrive. Check private paths, owner permissions and schema before interpreting zero counts. The reader deduplicates by category and reference, preserving independent submissions with distinct references. Filtering, sorting and pagination run in PHP over a per-request in-memory scan with 15 rows per page. Benchmark before increasing volume. No persisted index or submission copy.
 
 ## Candidate analyser
 
@@ -65,7 +84,7 @@ Obtain approval for privacy_policy.controller, address, hosting, transfers, prov
 
 ## Verification and next phase
 
-Run npm ci, npm run build -- --mode staging, node tests/operations.mjs, npm run build, node --test tests/*.test.js, php tests/career-gallery.test.php, php server/test-google-booking.php and python3 tests/cv-analysis.py. Use Node 22.13+ with node:sqlite, Chrome, PHP and qpdf. Browser fixtures use temporary private stores and a loopback-only router on port 18947 simulating staging HTTPS server variables. Never deploy the router. No live provider calls are required.
+Run npm ci, npm run build -- --mode staging, node tests/operations.mjs, node --test tests/*.test.js, php tests/career-gallery.test.php, php server/test-google-booking.php and python3 tests/cv-analysis.py --browser. Run both browser suites after the staging build. The provider suite uses port 18948. CI runs the Python suite without --browser. Use Node 22.13+ with node:sqlite, Chrome, PHP and qpdf. Browser fixtures use temporary private stores and a loopback-only router on port 18947 simulating staging HTTPS server variables. Never deploy the router. No live provider calls are required.
 
 Before any production access add WebAuthn or equivalent MFA after password verification and before session creation. Verify enrollment, recovery, revocation, per-role authorization, rate controls, log retention and hosting isolation. Use independent production configuration, session namespace and database only after review.
 

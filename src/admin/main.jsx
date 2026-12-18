@@ -142,8 +142,12 @@ function Details({ row, close }) {
       <dl>
         {Object.entries(row.details).map(([k, v]) => (
           <div key={k}>
-            <dt>{k}</dt>
-            <dd>{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd>
+            <dt>{k.replace(/([a-z])([A-Z])/g, "$1 $2")}</dt>
+            <dd>
+              {v && typeof v === "object"
+                ? Object.values(v).join(" · ")
+                : String(v ?? "")}
+            </dd>
           </div>
         ))}
       </dl>
@@ -183,7 +187,7 @@ function Summary({ data }) {
                 {n}
               </div>
             ))}
-          {!data.count && "No submissions in this period."}
+          {!data.count && "No submissions in the available records."}
         </section>
         <section>
           <h2>
@@ -194,7 +198,10 @@ function Summary({ data }) {
               {stamp(m.time)} · {m.name} · {m.topic}
             </div>
           ))}
-          {!data.meetings.length && "No confirmed meetings ahead."}
+          {!data.meetings.length &&
+            (data.unavailable.includes("Bookings")
+              ? "Booking data unavailable."
+              : "No confirmed meetings ahead.")}
         </section>
       </div>
     </>
@@ -242,8 +249,7 @@ function Workspace({ user, exit }) {
           })
           .catch((e) => {
             if (!active) return;
-            if (sessionEnded(e))
-              exit("Session expired. Sign in again.");
+            if (sessionEnded(e)) exit("Session expired. Sign in again.");
             else if (e.status === 403) exit("Access denied. Sign in again.");
             else warn("Could not load submissions.");
           }),
@@ -369,6 +375,12 @@ function Workspace({ user, exit }) {
           {!data && !error && "Loading…"}
           {data && (
             <>
+              {data.unavailable.length > 0 && (
+                <p role="status" className="coverage">
+                  Partial results. Missing or unreadable sources include{" "}
+                  {data.unavailable.join(", ")}.
+                </p>
+              )}
               {overview && <Summary data={data} />}
               <section>
                 <div className="bar">
@@ -419,7 +431,7 @@ function Workspace({ user, exit }) {
                   </table>
                 </div>
                 {!data.count && (
-                  <p>No submissions match this period and filters.</p>
+                  <p>No matching submissions in the available records.</p>
                 )}
                 {!overview && (
                   <footer>

@@ -72,14 +72,16 @@ class Mock(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps({'content': [{'type': 'text', 'text': json.dumps(assessment)}]}).encode())
 
 
-def upload(url, pdf, share=False, consent="da"):
+def upload(url, pdf, share=False, consent="da", fields=None):
     boundary = 'ctrlupSyntheticFixture'
     parts = []
-    for name, value in [('consent', consent), ('privacyVersion', VERSION), ('share_cv_with_ctrlup', '1' if share else '0')]:
+    for name, value in fields.items() if fields else [('consent', consent), ('privacyVersion', VERSION), ('share_cv_with_ctrlup', '1' if share else '0')]:
         parts.append(f'Content-Disposition: form-data; name="{name}"\r\n\r\n{value}'.encode())
     parts.append(b'Content-Disposition: form-data; name="cv"; filename="synthetic.pdf"\r\nContent-Type: application/pdf\r\n\r\n' + pdf)
     body = b''.join(b'--' + boundary.encode() + b'\r\n' + p + b'\r\n' for p in parts) + b'--' + boundary.encode() + b'--\r\n'
     req = urllib.request.Request(url, body, {'Content-Type': 'multipart/form-data; boundary=' + boundary})
+    if fields:
+        req.add_header("Origin", "https://staging.ctrl-up.ro")
     try:
         with urllib.request.urlopen(req, timeout=100) as response:
             return response.status, json.load(response)
@@ -108,6 +110,9 @@ return [
         port = sock.getsockname()[1]
     env = dict(os.environ, CTRLUP_CONFIG_PATH=str(config), CV_TEST_CONFIG=str(ROOT / 'ctrlup-config.php'),
                CV_TEST_LIVE='1' if LIVE else '', CV_TEST_MOCK=f'http://127.0.0.1:{mock.server_port}/')
+    for key in list(env):
+        if key.startswith(('CTRLUP_CANDIDATE_', 'CTRLUP_JOOBLE_', 'JOOBLE_')):
+            del env[key]
     router = directory / 'router.php'
     router.write_text("""<?php
 if (!in_array($_SERVER['REQUEST_URI'], ['/candidate-test','/recruitment-test'],true)) return false;
@@ -183,6 +188,10 @@ class PHPMailer {
 }""")
         config.write_text(config.read_text().replace("'limit_per_ip_per_day'=>3","'limit_per_ip_per_day'=>10").replace("return [","""return [
 'candidate_privacy_approved'=>true,'cv_retention_days'=>1,
+'jooble_registration_enabled'=>true,'jooble_api_key'=>'synthetic','jooble_cache_ttl_seconds'=>3600,
+'jooble_cache_dir'=>__DIR__.'/cache','candidate_data_dir'=>__DIR__.'/profiles',
+'candidate_retention_days'=>30,'candidate_privacy_version'=>privacy_terms()['version'],
+'candidate_hash_salt'=>str_repeat('synthetic',4),'candidate_origins'=>'https://staging.ctrl-up.ro',
 'privacy_policy'=>['approved_version'=>privacy_terms()['version'],'effective_date'=>'2025-01-01',
 'controller'=>'test','address'=>'test','hosting'=>'test','transfers'=>'test','provider_retention'=>'test'],
 'composer_autoload'=>__DIR__.'/transport.php',
@@ -195,4 +204,41 @@ class PHPMailer {
         assert status==200 and result['ok'] and result['cv_sharing']['status']=='unconfirmed'
         config.write_text(config.read_text().replace("getenv('CV_TEST_MOCK')","getenv('CV_TEST_MOCK').'fail'"))
         assert upload(url,compressed)[0] in [502,503]
+        cache = directory/'cache'
+        cache.mkdir(mode=0o700)
+        now = int(time.time())
+        job = dict(id='test-1', title='Network Engineer', company='Synthetic Ltd', location='Romania',
+                   link='https://example.invalid/job', source='Jooble', category='networking')
+        (cache/'jooble-listings.json').write_text(json.dumps({'categories': {'networking': {
+            'jobs': [job], 'fetchedAt': now, 'expiresAt': now+3600}}}))
+        form = dict(selectedOpportunityCategory='networking', selectedOpportunityId=job['id'],
+                    selectedOpportunityUrl=job['link'], selectedOpportunityTitle='Untrusted',
+                    fullName='Synthetic Test', email='test@example.invalid', currentRole='Engineer',
+                    currentLocation='Test', additionalSkills='Routing, Python', yearsOfExperience='3',
+                    registrationConsent='1', privacyVersion=VERSION)
+        status, receipt = upload(f'http://127.0.0.1:{port}/api/candidates/register.php',compressed,fields=form)
+        assert status == 201, (status,receipt.get('error'))
+        def overview(at):
+            code = """
+require 'public/api/cv-sharing.php';
+define('OPERATIONS_READ',true);
+require 'public/api/admin/records.php';
+echo json_encode(operationsRecords(cv_config(),['category'=>'','search'=>'','page'=>1,
+    'ascending'=>false,'from'=>'','to'=>''],(int)$argv[1]));
+"""
+            return json.loads(subprocess.check_output(['php','-r',code,str(at)],env=env,cwd=ROOT))
+        data = overview(now)
+        assert data['count']==2 and data['total']==1
+        rows = {r['type']: r for r in data['rows']}
+        assert set(rows['SHARED_CV']['details'])=={'Delivery','Consent version'}
+        assert rows['JOOBLE']['ref']==receipt['reference']
+        details = rows['JOOBLE']['details']
+        assert details['additionalSkills']==form['additionalSkills']
+        assert details['selectedOpportunityTitle']==job['title'] and 'cv' not in details
+        assert overview(now+32*86400)['count']==0
+        if '--browser' in sys.argv:
+            (directory/'fail').unlink()
+            config.write_text(config.read_text().replace("getenv('CV_TEST_MOCK').'fail'", "getenv('CV_TEST_MOCK')"))
+            subprocess.run(['node','tests/provider-flows.mjs',str(directory)],env=env,cwd=ROOT,check=True)
+        print('PASS Jooble registration and shared-only CV metadata through Operations')
     print('PASS multipart validation, two analysis responses and quota;', 'live Anthropic' if LIVE else 'mock Anthropic')

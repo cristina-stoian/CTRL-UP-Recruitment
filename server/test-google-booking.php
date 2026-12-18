@@ -2,6 +2,8 @@
 declare(strict_types=1);
 // No network, credentials or email. Run in CI with PDO SQLite and mbstring.
 require __DIR__.'/../public/api/booking-service.php';
+define('OPERATIONS_READ',true);
+require __DIR__.'/../public/api/admin/records.php';
 function check(bool $ok,string $label): void {if (!$ok) throw new RuntimeException('FAIL: '.$label); echo "PASS: $label\n";}
 $b=['horizon_days'=>30,'notice_minutes'=>120,'management_key'=>str_repeat('a',64),'calendar_id'=>'test@example.invalid','client_id'=>'fake','client_secret'=>'fake','refresh_token'=>'fake','test_email'=>'visitor@example.invalid'];
 $winter=strtotime('2026-12-07T06:00:00Z');
@@ -37,7 +39,13 @@ if (!in_array('sqlite',PDO::getAvailableDrivers(),true)||!extension_loaded('mbst
 }
 $dir=sys_get_temp_dir().'/ctrlup-booking-test-'.bin2hex(random_bytes(8));mkdir($dir,0700);
 try {
-    $s=['data_dir'=>$dir,'google_booking'=>$b,'enquiry_retention_days'=>365];$db=booking_db($s);
+    $store=$dir.'/recruitment/booking-google';
+    mkdir($store,0700,true);
+    putenv('CTRLUP_CANDIDATE_DATA_DIR');
+    $overview=static fn()=>operationsRecords(['data_dir'=>$dir],[
+        'from'=>'','to'=>'','category'=>'BOOKING','search'=>'','page'=>1,'ascending'=>false
+    ],time());
+    $s=['data_dir'=>$store,'google_booking'=>$b,'enquiry_retention_days'=>365];$db=booking_db($s);
     $days=booking_days($b,time());$slots=booking_available($db,$g,$b,$days[1]);
     check(count($slots)>=3,'available staging slots');
     $i=['requestKey'=>str_repeat('1',64),'start'=>$slots[0]['start'],'name'=>'Test Visitor','email'=>$b['test_email'],'company'=>'Test company','topic'=>'Test','action'=>'create'];
@@ -46,8 +54,21 @@ try {
     $again=booking_create($db,$g,$s,$i);check($r===$again&&$calls['create']===1,'repeat create does not duplicate event');
     try {booking_create($db,$g,$s,array_replace($i,['requestKey'=>str_repeat('2',64)]));check(false,'duplicate booking rejected');}catch(BookingProblem $e){check($e->status===409,'duplicate slot rejected');}
     try {booking_manage($db,$g,$s,['action'=>'status','id'=>$r['id'],'token'=>str_repeat('0',64)]);check(false,'invalid management token');}catch(BookingProblem $e){check($e->status===404,'invalid management token rejected');}
+    $initial=$overview();
+    check($initial['count']===1 && $initial['meetings'][0]['time']===strtotime($r['start']),'Operations shows one meeting after retry');
+    check(!str_contains(json_encode($initial),'meet.google') && !str_contains(json_encode($initial),$r['token']),'No meeting link or management token');
     $auth=['id'=>$r['id'],'token'=>$r['token']];$new=booking_manage($db,$g,$s,$auth+['action'=>'reschedule','start'=>$slots[2]['start']]);
     check($new['id']===$r['id']&&$new['start']===$slots[2]['start']&&$calls['move']===1,'reschedule preserves Google event identity');
+    $moved=$overview();
+    check($moved['count']===1 && $moved['meetings'][0]['time']===strtotime($new['start']),'Operations follows reschedule');
     $cancel=booking_manage($db,$g,$s,$auth+['action'=>'cancel']);check($cancel['state']==='cancelled'&&$calls['cancel']===1,'cancel releases booking');
     booking_manage($db,$g,$s,$auth+['action'=>'cancel']);check($calls['cancel']===1,'repeat cancellation does not duplicate operation');
-} finally {unset($db);foreach(glob($dir.'/*')?:[] as $f)unlink($f);rmdir($dir);}
+    $cancelled=$overview();
+    check($cancelled['count']===1 && !$cancelled['meetings'] && $cancelled['rows'][0]['details']['state']==='cancelled','Cancelled booking only in history');
+    $db->exec('UPDATE bookings SET expires=1');
+    check($overview()['count']===0,'Expired bookings excluded');
+} finally {
+    unset($db);
+    foreach(glob($store.'/*')?:[] as $f) unlink($f);
+    rmdir($store);rmdir(dirname($store));rmdir($dir);
+}
