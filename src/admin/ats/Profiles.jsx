@@ -10,7 +10,14 @@ import {
   stamp,
   today,
 } from "./model";
-export function Editor({ kind, record: r, data, save, busy }) {
+export function Editor({
+  kind,
+  record: r,
+  data,
+  save,
+  busy,
+  lockCompany = false,
+}) {
   const [stage, setStage] = useState(r.stage || "New");
   const hasCandidate = values(data.candidates).some((c) => !c.archived);
   const hasJob = values(data.jobs).some(
@@ -111,7 +118,7 @@ export function Editor({ kind, record: r, data, save, busy }) {
         ) : (
           <input
             {...props}
-            readOnly={!!lockedSource}
+            readOnly={!!lockedSource || (lockCompany && k === "company")}
             type={type}
             min={
               type === "number"

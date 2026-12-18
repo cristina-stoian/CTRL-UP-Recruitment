@@ -309,13 +309,20 @@ function atsResult(array $p): array {
     return $state+['saved'=>$saved,'stages'=>ATS_STAGES,'statuses'=>ATS_STATUSES];
 }
 
-function atsDispatch(array $p): array {
+function atsDispatch(array $p,bool $crm=false): array {
     global $db,$now;
     $db->exec('PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; BEGIN IMMEDIATE');
     try {
         atsMigrate($db);
         atsPurge($db,$now);
-        $result=atsResult($p);
+        if ($crm) {
+            require_once __DIR__.'/crm.php';
+            crmMigrate($db);
+            crmPurge($db,$now);
+            $result=crmResult($p);
+        } else {
+            $result=atsResult($p);
+        }
         $db->exec('COMMIT');
         return $result;
     } catch (Throwable $e) {

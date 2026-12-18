@@ -12,5 +12,11 @@ $db=new PDO('sqlite:'.$file);
 $db->exec('PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA busy_timeout=5000');
 $db->beginTransaction();
 $count=atsPurge($db,time());
+$crmFile=$root.'/public_html/api/admin/crm-schema.php';
+if (is_file($crmFile)) {
+    require $crmFile;
+    $removed=crmPurge($db,time());
+}
 $db->commit();
+if (isset($removed)) echo "Expired CRM records removed: $removed\n";
 echo "Expired ATS profiles removed: $count\n";

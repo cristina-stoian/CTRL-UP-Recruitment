@@ -1,0 +1,32 @@
+.crm .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.crm .check input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--orange);
+}
+.crm .follow {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.crm .bar select {
+  max-width: min(100%, 300px);
+}
+.crm .board {
+  margin-bottom: 20px;
+}
+.crm .appCard small {
+  white-space: normal;
+}
+.crm .activity {
+  overflow-wrap: anywhere;
+}
+.crmMetrics p {
+  color: var(--green);
+}
+.sourceActions .atsForm button {
+  margin-top: 12px;
+}

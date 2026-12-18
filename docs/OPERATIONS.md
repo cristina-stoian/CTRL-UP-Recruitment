@@ -1,4 +1,4 @@
-# CTRL-UP Operations · Phases 1 and 2
+# CTRL-UP Operations · Phases 1–3
 
 ## Scope and separation
 
@@ -11,6 +11,10 @@ The only API entry is POST /api/admin/index.php with same-origin JSON. It requir
 See [ATS architecture and Hostinger setup](ATS.md) for the staging migration, scheduled retention cleanup, access rules, tests and rollback. Existing administrators can use Candidates, Job Orders and Recruitment Pipeline under Recruitment. The Overview recruitment figures are a current snapshot across all dates. The date range still applies to submission metrics. The Inbox retains the original submissions. Its candidate actions write only to the private ATS.
 
 Create an open internal job and a candidate, then choose New application from either profile or from the board. Open a card for notes and history. Drag a card or use its stage selector. Enter a reason when rejecting or withdrawing. Archive hides a profile or job from active work. Erasure permanently removes the ATS candidate and dependent records.
+
+## Phase 3 business development
+
+See [CRM setup and workflows](CRM.md) for company profiles, business contacts, opportunities, follow-ups, access rules and retention. Companies, Contacts and Sales Pipeline are under Business Development. Manage opportunities from the sales board or a linked company. The Overview reports current counts and open estimates by currency independently of the Inbox date range. Only confirmed actions link an enquiry or create an opportunity. The existing private cleanup command now handles CRM expiry alongside ATS expiry.
 
 ## Hostinger staging after review
 
@@ -94,4 +98,4 @@ Run npm ci, npm run build -- --mode staging, node tests/operations.mjs, node --t
 
 Before any production access add WebAuthn or equivalent MFA after password verification and before session creation. Verify enrollment, recovery, revocation, per-role authorization, rate controls, log retention and hosting isolation. Use independent production configuration, session namespace and database only after review.
 
-The ATS regression tests run inside tests/operations.mjs after the Vite build in CI. The staging workflow also copies server/purge-ats.php outside public_html. Keep the private cleanup schedule separate from the public submission retention jobs. Future company and contact entities can use the reserved company reference. CRM and automated communications remain outside Phase 2.
+The ATS and CRM regression tests run inside tests/operations.mjs after the Vite build in CI. The staging workflow also copies server/purge-ats.php outside public_html. Keep the private cleanup schedule separate from the public submission retention jobs. Explicit CRM links use the reserved ATS company reference. Public submission storage stays separate. Automated communications and accounting are outside this release.

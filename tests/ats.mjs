@@ -185,15 +185,13 @@ export async function testAts({ tmp, db, page, call, csrf, submitted }) {
   await move.selectOption("Interview");
   await page.getByText("Changes saved.").waitFor();
   await page.reload();
-  await page.locator(".atsMetrics .totals").waitFor();
-  assert.deepEqual(await page.locator(".totals strong").allTextContents(), [
-    "16",
-    "2",
-    "2",
-    "1",
-    "1",
-    "0",
-  ]);
+  await page.locator(".atsMetrics:not(.crmMetrics) .totals").waitFor();
+  assert.deepEqual(
+    await page
+      .locator(".atsMetrics:not(.crmMetrics) .totals strong")
+      .allTextContents(),
+    ["16", "2", "2", "1", "1", "0"],
+  );
   const detail = await ok("detail", { kind: "application", id: first });
   assert.deepEqual(
     detail.history.map((h) => h.stage),

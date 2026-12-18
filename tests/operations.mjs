@@ -1,3 +1,4 @@
+import { testCrm } from "./crm.mjs";
 import { testAts } from "./ats.mjs";
 import { chromium } from "@playwright/test";
 import { execFileSync, spawn } from "node:child_process";
@@ -85,6 +86,7 @@ try {
     );
   await page.goto(origin + "/admin/");
   assert.equal((await call("ats", { op: "list" }))[0], 403);
+  assert.equal((await call("crm", { op: "list" }))[0], 403);
   const signedOut = [200, { authenticated: false, expired: false }];
   assert.deepEqual(await call("session"), signedOut);
   assert.deepEqual(await call("read"), [403, { code: "AUTH_REQUIRED" }]);
@@ -181,6 +183,7 @@ try {
     assert.equal(row.document, undefined);
   }
   await testAts({ tmp, db, page, call, csrf, submitted });
+  await testCrm({ tmp, db, page, call, csrf, submitted });
   const source = new DatabaseSync(tmp + "/recruitment/talent.sqlite");
   const enquiries = new DatabaseSync(tmp + "/recruitment/enquiries.sqlite");
   for (const store of [source, enquiries])
@@ -277,6 +280,7 @@ try {
   writeFileSync(tmp + "/cv-consents.json", "[]");
   assert.deepEqual((await read()).unavailable, []);
   db.exec("UPDATE users SET role='disabled'");
+  assert.equal((await call("crm", { op: "list", csrf }))[0], 403);
   assert.equal((await call("ats", { op: "metrics", csrf }))[0], 403);
   assert.deepEqual(await call("read", filters), [403, { code: "FORBIDDEN" }]);
   db.exec("UPDATE users SET role='admin';UPDATE sessions SET seen=0");

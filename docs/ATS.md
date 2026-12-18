@@ -24,7 +24,7 @@ Expect version 1 and zero foreign key violations. Running the purge removes expi
 php /home/u363815104/domains/staging.ctrl-up.ro/purge-ats.php /home/u363815104/domains/staging.ctrl-up.ro
 ```
 
-Verify the first run in hPanel. CI does not configure cron. ATS requests already enforce the deadline and purge expired data on successful operations. The hourly job also cleans up during inactivity. Keep the original Jooble, submission and CV maintenance processes running independently. Apply the approved backup retention schedule separately.
+Verify the first run in hPanel. CI does not configure cron. ATS requests already enforce the deadline and purge expired data on successful operations. The hourly job also cleans up during inactivity. The same command purges expired CRM contacts, activities and source links once the CRM schema exists. Keep the original Jooble, submission and CV maintenance processes running independently. Apply the approved backup retention schedule separately.
 
 4. Verify with a synthetic incomplete profile, an explicit recruitment basis and retention date, two open jobs and two applications. Move one to Interview, refresh and check the other stage and the Overview. Verify logout and Basic Auth. Never test using a live candidate. If the migration fails, inspect the private directory permissions and database version before retrying. To roll back, disable operations_staging and deploy the reviewed previous application revision to staging. Preserve the private database and retention cleanup. Older readers ignore the additive tables. Preserve the matching private purge script and schema helper if the old build lacks them. Do not restore an outdated database over newer sessions, submissions or deletion decisions.
 
@@ -36,7 +36,7 @@ The React workspace uses the same POST /api/admin/index.php session, origin, adm
 | --- | --- |
 | ats_candidates | Validated profile fields, absolute expiry, archive flag and revision. A manual record needs a name, phone or email, a documented recruitment basis and a retention date. Optional fields stay empty. |
 | ats_sources | Unique source type and original reference linked to one candidate. A candidate may have multiple links. |
-| ats_jobs | Internal role, company name, nullable company_ref reserved for CRM, status and revision. No external job is created from a Jooble listing. |
+| ats_jobs | Internal role, company name, nullable company_ref set only by an explicit [CRM](CRM.md) link, status and revision. No external job is created from a Jooble listing. |
 | ats_applications | One row per candidate and internal job pair. Both references are immutable. Recruitment stage belongs to the application. New applications require an open job. |
 | ats_history | Initial stage and each transition with UTC time, actor and decision reason. |
 | ats_notes | Append-only notes attached to exactly one candidate, application or job. Keep candidate-specific information out of job notes. |

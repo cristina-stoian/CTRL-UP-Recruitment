@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Building2,
+  ContactRound,
+  TrendingUp,
   LayoutDashboard,
   Users,
   BriefcaseBusiness,
@@ -17,6 +20,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import "./operations.css";
+import { CRM, CommercialMetrics, EnquiryActions } from "./crm/Workspace";
 import { Recruitment, PipelineMetrics, SubmissionActions } from "./recruitment";
 
 const groups = {
@@ -33,6 +37,9 @@ const groups = {
   ],
 };
 const routes = {
+  Companies: Building2,
+  Contacts: ContactRound,
+  "Sales Pipeline": TrendingUp,
   Overview: LayoutDashboard,
   Inbox,
   Candidates: Users,
@@ -136,7 +143,7 @@ function Login({ enter, message }) {
     </main>
   );
 }
-function Details({ row, close, ats }) {
+function Details({ row, close, ats, crm }) {
   const ref = useRef();
   useEffect(() => {
     ref.current.showModal();
@@ -149,6 +156,7 @@ function Details({ row, close, ats }) {
       <h2>{categories[row.type]}</h2>
       {row.ref}
       <p>{stamp(row.time)} UTC</p>
+      <EnquiryActions crm={crm} row={row} />
       <SubmissionActions row={row} ats={ats} />
       <dl>
         {Object.entries(row.details).map(([k, v]) => (
@@ -238,10 +246,10 @@ function Workspace({ user, exit }) {
   }, [remaining]);
   const overview = view === "Overview";
   const recruitment = !overview && view !== "Inbox";
-  const ats = useCallback(
-    async (op, payload = {}) => {
+  const authenticated = useCallback(
+    async (action, op, payload = {}) => {
       try {
-        const result = await request("ats", {
+        const result = await request(action, {
           ...payload,
           op,
           csrf: user.csrf,
@@ -254,6 +262,14 @@ function Workspace({ user, exit }) {
       }
     },
     [user.csrf],
+  );
+  const ats = useCallback(
+    (op, payload) => authenticated("ats", op, payload),
+    [authenticated],
+  );
+  const crm = useCallback(
+    (op, payload) => authenticated("crm", op, payload),
+    [authenticated],
   );
   function change(values) {
     set({ ...filter, page: 1, ...values });
@@ -365,7 +381,11 @@ function Workspace({ user, exit }) {
           {recruitment ? (
             <>
               {error && <p role="alert">{error}</p>}
-              <Recruitment key={view} view={view} ats={ats} />
+              {groups["Business Development"].includes(view) ? (
+                <CRM key={view} view={view} crm={crm} />
+              ) : (
+                <Recruitment key={view} view={view} ats={ats} />
+              )}
             </>
           ) : (
             <>
@@ -425,6 +445,7 @@ function Workspace({ user, exit }) {
                     <>
                       <Summary data={data} />
                       <PipelineMetrics ats={ats} />
+                      <CommercialMetrics crm={crm} />
                     </>
                   )}
                   <section>
@@ -505,7 +526,9 @@ function Workspace({ user, exit }) {
           )}
         </article>
       </main>
-      {row && <Details ats={ats} row={row} close={() => select(null)} />}
+      {row && (
+        <Details crm={crm} ats={ats} row={row} close={() => select(null)} />
+      )}
     </div>
   );
 }
