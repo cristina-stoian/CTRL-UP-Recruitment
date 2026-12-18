@@ -31,7 +31,7 @@ function query(string $sql, array $params=[]): PDOStatement {
     return $s;
 }
 if (!query("SELECT 1 FROM users LIMIT 1")->fetchColumn()) reply(503);
-$p=json_decode(file_get_contents('php://input',false,null,0,8192),true);
+$p=json_decode(file_get_contents('php://input',false,null,0,131072),true);
 $action=$p['action'] ?? '';
 $now=time();
 $cookie='__Host-operations';
@@ -92,10 +92,18 @@ if ($action==='login') {
             audit('logout',$u['id']);
             reply(200,['authenticated'=>false]);
         }
-        if ($action!=='read') reply(403,['code'=>'FORBIDDEN']);
+        if (!in_array($action,['read','ats'],true)) reply(403,['code'=>'FORBIDDEN']);
         query('UPDATE sessions SET seen=? WHERE token=?',[$now,$key]);
         audit('read',$u['id']);
         define('OPERATIONS_READ',true);
+        if ($action==='ats') {
+            require __DIR__.'/ats.php';
+            try {
+                reply(200,atsDispatch($p)+['remaining'=>min(1800,$u['created']+28800-$now)]);
+            } catch (DomainException $e) {
+                reply(422,['code'=>$e->getMessage()]);
+            }
+        }
         require __DIR__.'/records.php';
         reply(200,operationsRecords($c,$p,$now)+['remaining'=>min(1800,$u['created']+28800-$now)]);
     }

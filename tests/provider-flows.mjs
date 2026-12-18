@@ -126,6 +126,7 @@ try {
     await form.locator('[name="' + name + '"]').fill(value);
   await form.locator("[name=cv]").setInputFiles(dir + "/cv.pdf");
   await form.locator("[name=registrationConsent]").check();
+  await form.locator("[name=futureContactConsent]").check();
   await form.locator("[type=submit]").click();
   await page.locator(".career-submission-status strong").waitFor();
   await page.keyboard.press("Escape");
@@ -133,6 +134,18 @@ try {
   await admin.getByText("Browser Candidate").click();
   await admin.getByText("Browser routing").waitFor();
   await admin.getByText("Network Engineer", { exact: true }).waitFor();
+  admin.once("dialog", (d) => d.accept());
+  await admin.getByText("Create Candidate", { exact: true }).click();
+  await admin.getByText("Candidate created.").waitFor();
+  await admin.keyboard.press("Escape");
+  await admin.getByRole("button", { name: "Candidates", exact: true }).click();
+  await admin.getByText("Browser Candidate").click();
+  await admin.getByText("Browser routing").waitFor();
+  await admin.getByText("CV · Available privately").waitFor();
+  assert.equal(
+    await admin.getByText("Network Engineer", { exact: true }).count(),
+    0,
+  );
   await admin.keyboard.press("Escape");
   for (const share of [false, true]) {
     await page.locator(".cv-promo button").click();

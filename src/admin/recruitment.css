@@ -1,0 +1,209 @@
+.atsMetrics {
+  margin-bottom: 18px;
+}
+.totals,
+.distribution,
+.profileGrid,
+.atsForm fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.distribution {
+  font-size: 12px;
+  color: var(--green);
+}
+.distribution meter {
+  display: block;
+  width: 100%;
+}
+.ats button,
+.sourceActions button {
+  float: none;
+}
+.ats .primary {
+  width: auto;
+  margin: 0;
+}
+.ats select,
+.sourceActions select,
+.ats .bar input {
+  max-width: 100%;
+}
+.ats .bar input[type="search"] {
+  width: 265px;
+}
+.ats th button,
+.ats td button {
+  font: inherit;
+  padding: 0;
+}
+.ats th {
+  background: var(--dark);
+}
+.ats dialog {
+  width: min(680px, 100%);
+  padding: 24px;
+}
+.ats dialog h2:first-letter,
+.ats dt:first-letter {
+  text-transform: uppercase;
+}
+.ats dialog h3 {
+  margin: 24px 0 8px;
+  color: var(--cream);
+}
+.ats dialog small,
+.appCard small {
+  letter-spacing: 0.05em;
+  text-transform: none;
+  font-size: 12px;
+}
+.ats dialog .bar {
+  margin-bottom: 10px;
+}
+.atsForm {
+  width: 100%;
+  padding: 0;
+  box-shadow: none;
+  border: 0;
+}
+.atsForm fieldset,
+.profileGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 0;
+  border-top: 1px solid var(--edge);
+  padding: 10px 0;
+  min-width: 0;
+}
+.atsForm legend {
+  color: var(--green);
+  font-weight: 700;
+  padding-right: 10px;
+}
+.atsForm label {
+  font-size: 13px;
+  margin: 0;
+}
+.atsForm :is(input, textarea, select) {
+  display: block;
+  font: inherit;
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px;
+  background: var(--dark);
+  color: var(--cream);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  resize: vertical;
+}
+.atsForm .wide {
+  grid-column: 1/-1;
+}
+.atsForm .primary {
+  margin: 20px 0;
+}
+.ats .danger {
+  color: var(--orange-soft);
+}
+.ats [role="status"],
+.sourceActions [role="status"] {
+  color: var(--green);
+}
+.ats [role="alert"] {
+  position: sticky;
+  bottom: 0;
+  background: var(--dark);
+  padding: 12px;
+}
+.ats .profileGrid dt {
+  margin: 0;
+  font-size: 12px;
+}
+.activity,
+.sourceActions {
+  white-space: pre-wrap;
+  padding: 14px 0;
+  border-block-start: 1px solid var(--edge);
+}
+.board {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  gap: 14px;
+  padding-bottom: 22px;
+  scroll-snap-type: x proximity;
+  min-height: 45vh;
+}
+.board section {
+  flex: 0 0 min(290px, 90%);
+  min-width: 0;
+  scroll-snap-align: start;
+  padding: 14px;
+  border-radius: 9px;
+}
+.board section h2 {
+  justify-content: space-between;
+  font-size: 15px;
+}
+.board h2 span,
+.appCard .next {
+  color: var(--orange-soft);
+}
+.appCard {
+  padding: 14px;
+  background: var(--dark);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  cursor: grab;
+  font-size: 13px;
+}
+.appCard button {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 15px;
+  text-align: left;
+}
+.appCard small {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.appCard select {
+  width: 100%;
+  background: var(--surface);
+}
+.appCard:hover {
+  border-color: var(--orange);
+}
+.ats footer {
+  flex-wrap: wrap;
+}
+aside {
+  overflow-y: auto;
+}
+@media (max-width: 560px) {
+  .atsForm fieldset,
+  .profileGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ats .bar select,
+  .ats .bar input[type="search"] {
+    width: 100%;
+    margin: 0;
+  }
+  .ats dialog {
+    padding: 16px;
+  }
+  .totals,
+  .distribution {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.board section.dropTarget {
+  border-color: var(--orange);
+  background: var(--gray);
+}

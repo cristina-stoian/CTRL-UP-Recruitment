@@ -1,10 +1,16 @@
-# CTRL-UP Operations · Phase 1
+# CTRL-UP Operations · Phases 1 and 2
 
 ## Scope and separation
 
 Vite emits an independent /admin/index.html with React, Lucide and local CSS. The workspace uses in-memory navigation. Refresh returns to Overview. No marketing entry, telemetry, external fonts or third-party scripts are loaded. The admin directory supplies Apache/LiteSpeed headers and a directory index. Keep the existing root rules, staging Basic Auth and HTTPS redirect. Exempt /admin/ and /api/admin/ from public SPA rewrites, CDN and LiteSpeed caching. No production API access is implemented.
 
 The only API entry is POST /api/admin/index.php with same-origin JSON. It requires the exact staging HTTPS virtual host, a private opt-in and an initialized account store. Login and session bootstrap require the fixed Origin and JSON content type. Reads and logout additionally require a session-bound CSRF value in the body. The browser holds it in memory. There is no CORS grant. Each login issues a fresh random 256-bit host-only Secure, HttpOnly, SameSite=Strict cookie. SQLite stores its SHA-256 digest. The server checks current admin membership, 30 minutes since last read and eight hours since login. Logout deletes the session. Six attempts per source in 15 minutes include successful logins. Audit records contain event, epoch time, internal user ID when available and a keyed source digest. Restrict audit access and agree retention before operational use. Never log POST bodies, cookies or headers.
+
+## Phase 2 recruitment
+
+See [ATS architecture and Hostinger setup](ATS.md) for the staging migration, scheduled retention cleanup, access rules, tests and rollback. Existing administrators can use Candidates, Job Orders and Recruitment Pipeline under Recruitment. The Overview recruitment figures are a current snapshot across all dates. The date range still applies to submission metrics. The Inbox retains the original submissions. Its candidate actions write only to the private ATS.
+
+Create an open internal job and a candidate, then choose New application from either profile or from the board. Open a card for notes and history. Drag a card or use its stage selector. Enter a reason when rejecting or withdrawing. Archive hides a profile or job from active work. Erasure permanently removes the ATS candidate and dependent records.
 
 ## Hostinger staging after review
 
@@ -88,4 +94,4 @@ Run npm ci, npm run build -- --mode staging, node tests/operations.mjs, node --t
 
 Before any production access add WebAuthn or equivalent MFA after password verification and before session creation. Verify enrollment, recovery, revocation, per-role authorization, rate controls, log retention and hosting isolation. Use independent production configuration, session namespace and database only after review.
 
-Later introduce stable source-reference links to candidates and companies, company contacts and internal job orders. Each application joins one candidate to one internal order with its own stage history and interviews. External Jooble listing references remain separate. Link commercial opportunities to companies and contacts, and assign tasks to users. Scope notes and protected documents to authorized entities with audited access, retention and deletion. Keep audit events tied to acting users. No ATS or CRM schema is created here.
+The ATS regression tests run inside tests/operations.mjs after the Vite build in CI. The staging workflow also copies server/purge-ats.php outside public_html. Keep the private cleanup schedule separate from the public submission retention jobs. Future company and contact entities can use the reserved company reference. CRM and automated communications remain outside Phase 2.
