@@ -9,7 +9,7 @@ The only API entry is POST /api/admin/index.php with same-origin JSON. It requir
 ## Hostinger staging after review
 
 1. Use the staging domain's SSH account. Keep production files, salts, credentials and data entirely separate. Verify PHP 8.3 with PDO SQLite, SQLite3, curl, openssl, mbstring, fileinfo, zip and SimpleXML. Check that CLI and web PHP match and that HTTPS is reported as on with SERVER_NAME staging.ctrl-up.ro. Disable display_errors. Keep root .htaccess and .htpasswd. Use only synthetic records for acceptance.
-2. Copy server/provision-admin.php by SFTP to the staging domain directory alongside ctrlup-config.php, outside public_html. CI only syncs dist, vendor and Composer metadata. Do not copy the repository into public_html. In SSH run the following from the staging account.
+2. Copy both server/provision-admin.php and server/provision-admin.sh by SFTP to the staging domain directory alongside ctrlup-config.php, outside public_html. CI only syncs dist, vendor and Composer metadata. Do not copy the repository into public_html. In SSH run the following from the staging account.
 
 ```sh
 cd /home/u363815104/domains/staging.ctrl-up.ro
@@ -17,6 +17,7 @@ umask 077
 mkdir -p ctrlup-data
 chmod 700 ctrlup-data
 chmod 600 ctrlup-config.php provision-admin.php
+chmod 700 provision-admin.sh
 php -m
 ```
 
@@ -29,15 +30,17 @@ php -m
 'allowed_origins' => ['https://staging.ctrl-up.ro'],
 ```
 
-4. Provision from an interactive SSH terminal with a unique email and a generated 16–72 byte password entered at the hidden prompt. Replace the example address. This initializes operations-staging.sqlite with users, sessions and audit tables and inserts one administrator. Duplicate emails fail. PHP must own the private directories (0700) and database (0600).
+4. **Skip provisioning for an existing administrator.** Existing accounts and sessions use the same database and private configuration. For a new administrator, provision from an interactive SSH terminal with a unique email and a generated 16–72 byte password entered at the hidden prompt. Replace the example address. This initializes operations-staging.sqlite with users, sessions and audit tables and inserts one administrator. Duplicate emails fail. PHP must own the private directories (0700) and database (0600).
 
 ```sh
 php -l ctrlup-config.php
-php provision-admin.php "$PWD/ctrlup-config.php" operator@example.invalid
+bash ./provision-admin.sh "$PWD/ctrlup-config.php" operator@example.invalid
 chmod 600 ctrlup-data/operations-staging.sqlite
 ```
 
-5. After review use the existing develop staging workflow. Verify public_html/admin/.htaccess was transferred. With the flag false, sign-in must be unavailable. Set operations_staging to true only in the private staging file. Visit https://staging.ctrl-up.ro/admin/ through Basic Auth. Verify no-store and noindex on the HTML and API, no analytics requests, a 401 for session bootstrap while signed out, rejection of incorrect credentials, cookie flags after login, refresh, UTC dates and counts against fixtures. Check Inbox search, details, logout and failed replay of the old session. Verify production cannot authenticate. Never weaken the host check for testing.
+The Bash wrapper reads the password silently with `IFS= read -r -s` and pipes it to PHP on standard input. Run the wrapper from the directory above. Do not pass a password as an argument or environment variable, or run the PHP script interactively. Hostinger can keep PHP system() disabled.
+
+5. After review use the existing develop staging workflow. Verify public_html/admin/.htaccess was transferred. With the flag false, sign-in must be unavailable. Set operations_staging to true only in the private staging file. Visit https://staging.ctrl-up.ro/admin/ through Basic Auth. Verify no-store and noindex on the HTML and API, no analytics requests, HTTP 200 with authenticated false for signed-out session bootstrap, HTTP 403 with INVALID_CREDENTIALS for an incorrect password, cookie flags after login, refresh, UTC dates and counts against fixtures. Check Inbox search, details, logout and failed replay of the old session. Verify production cannot authenticate. Keep the existing host check and Basic Auth protection. The hosting layer owns HTTP 401 challenges. Operations returns HTTP 403 with AUTH_REQUIRED or SESSION_EXPIRED for protected actions without a valid session, CSRF_INVALID for a failed CSRF check and FORBIDDEN for denied access. An expired session bootstrap returns HTTP 200 with authenticated false and expired true. Successful logout returns HTTP 200 with authenticated false.
 6. To disable, set the flag false. To revoke all outstanding sessions before re-enabling, run the following from the same directory.
 
 ```sh

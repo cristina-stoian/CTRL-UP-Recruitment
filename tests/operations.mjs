@@ -24,18 +24,16 @@ $_SERVER['SERVER_NAME']=$_SERVER['HTTP_HOST']='staging.ctrl-up.ro';
 if ($_SERVER['HTTP_ORIGIN']==='${origin}') $_SERVER['HTTP_ORIGIN']='https://staging.ctrl-up.ro';
 require $_SERVER['DOCUMENT_ROOT'].'/api/admin/index.php';`,
 );
+const provision = [
+  "-d", "disable_functions=system", "server/provision-admin.php",
+  tmp + "/config.php", email,
+];
+execFileSync("php", provision, { input: password + "\n" });
+assert.throws(() => execFileSync("php", provision, {
+  input: randomBytes(16).toString("hex") + "\n",
+  stdio: ["pipe", "ignore", "ignore"],
+}));
 const db = new DatabaseSync(tmp + "/operations-staging.sqlite");
-db.exec(
-  "CREATE TABLE users(id INTEGER PRIMARY KEY,email,password,role);CREATE TABLE sessions(token,uid INTEGER,created INTEGER,seen INTEGER);CREATE TABLE audit(at INTEGER,event,uid,source)",
-);
-db.prepare("INSERT INTO users VALUES(1,?,?,'admin')").run(
-  email,
-  execFileSync(
-    "php",
-    ["-r", "echo password_hash(trim(fgets(STDIN)),PASSWORD_DEFAULT);"],
-    { input: password },
-  ).toString(),
-);
 const server = spawn(
   "php",
   ["-S", "127.0.0.1:18947", "-t", "dist", tmp + "/router.php"],
@@ -64,16 +62,28 @@ try {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         });
+        if (r.status === 401 || r.headers.has("www-authenticate"))
+          throw new Error("Unexpected Basic Auth challenge");
         return [r.status, await r.json()];
       },
       { action, ...fields },
     );
   await page.goto(origin + "/admin/");
-  assert.equal((await call("read"))[0], 401);
-  assert.equal((await call("login", { email, password: "wrong" }))[0], 401);
+  const signedOut = [200, { authenticated: false, expired: false }];
+  assert.deepEqual(await call("session"), signedOut);
+  assert.deepEqual(await call("read"), [403, { code: "AUTH_REQUIRED" }]);
+  assert.deepEqual(await call("logout"), [403, { code: "AUTH_REQUIRED" }]);
+  assert.deepEqual(await call("login", { email, password: "wrong" }), [
+    403, { code: "INVALID_CREDENTIALS" },
+  ]);
+  await page.locator("input[type=email]").fill(email);
+  await page.locator("input[type=password]").fill("wrong");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText("Check your email and password.").waitFor();
   const login = async () => {
     const [status, user] = await call("login", { email, password });
     assert.equal(status, 200);
+    assert.equal(user.authenticated, true);
     return user.csrf;
   };
   let csrf = await login();
@@ -88,7 +98,9 @@ try {
   };
   const read = async (overrides) =>
     (await call("read", { ...filters, ...overrides }))[1];
-  assert.equal((await call("read"))[0], 403);
+  assert.equal((await call("session"))[1].authenticated, true);
+  assert.deepEqual(await call("read"), [403, { code: "CSRF_INVALID" }]);
+  assert.deepEqual(await call("logout"), [403, { code: "CSRF_INVALID" }]);
   assert.equal((await read()).count, 0);
   mkdirSync(tmp + "/recruitment");
   const source = new DatabaseSync(tmp + "/recruitment/talent.sqlite");
@@ -135,12 +147,14 @@ try {
   assert.equal((await read({category:"SHARED_CV"})).count,1);
   assert.equal((await read({category:"JOOBLE"})).rows[0].details.cv,undefined);
   db.exec("UPDATE users SET role='disabled'");
-  assert.equal((await call("read", filters))[0], 403);
+  assert.deepEqual(await call("read", filters), [403, { code: "FORBIDDEN" }]);
   db.exec("UPDATE users SET role='admin';UPDATE sessions SET seen=0");
-  assert.equal((await call("read", filters))[0], 401);
+  assert.deepEqual(await call("read", filters), [403, { code: "SESSION_EXPIRED" }]);
   await login();
   db.exec("UPDATE sessions SET created=0");
-  assert.equal((await call("session"))[0], 401);
+  await page.reload();
+  await page.getByText("Session expired. Sign in again.").waitFor();
+  assert.deepEqual(await call("session"), signedOut);
   await login();
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 850 });
@@ -167,8 +181,9 @@ try {
   await page.locator("summary").click();
   await page.getByText("Sign out").click();
   await page.locator("input[type=email]").waitFor();
-  assert.equal((await call("read", filters))[0], 401);
-  for (let i = 0; i < 2; i++) await call("login", { email, password: "wrong" });
+  assert.deepEqual(await call("session"), signedOut);
+  assert.deepEqual(await call("read", filters), [403, { code: "AUTH_REQUIRED" }]);
+  assert.equal((await call("login", { email, password: "wrong" }))[0], 403);
   assert.equal((await call("login", { email, password }))[0], 429);
   console.log("PASS Operations API, Chrome desktop and mobile, CV dialog");
 } finally {

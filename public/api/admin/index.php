@@ -15,9 +15,9 @@ set_exception_handler(static function(Throwable $e){ reply(503); });
 require_once dirname(__DIR__).'/cv-sharing.php';
 $host = 'staging.ctrl-up.ro';
 if (($_SERVER['HTTPS'] ?? '') !== 'on' || $_SERVER['HTTP_HOST'] !== $host
-    || $_SERVER['SERVER_NAME'] !== $host) reply(403);
+    || $_SERVER['SERVER_NAME'] !== $host) reply(403,['code'=>'FORBIDDEN']);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://'.$host
-    || ($_SERVER['CONTENT_TYPE'] ?? '') !== 'application/json') reply(403);
+    || ($_SERVER['CONTENT_TYPE'] ?? '') !== 'application/json') reply(403,['code'=>'FORBIDDEN']);
 $c = cv_config();
 if (($c['operations_staging'] ?? false)!==true || strlen($c['hash_salt'] ?? '')<32 || str_starts_with($c['hash_salt'],'REPLACE_WITH')) reply(503);
 $file = realpath($c['data_dir'].'/operations-staging.sqlite');
@@ -44,7 +44,7 @@ function audit(string $event, ?int $uid=null): void {
     query('INSERT INTO audit VALUES(?,?,?,?)',[$now,$event,$uid,$source]);
 }
 if ($action==='login') {
-    if (!is_string($p['email'] ?? null) || !is_string($p['password'] ?? null)) reply(401);
+    if (!is_string($p['email'] ?? null) || !is_string($p['password'] ?? null)) reply(403,['code'=>'INVALID_CREDENTIALS']);
     $email=strtolower(trim($p['email'] ?? ''));
     $password=$p['password'] ?? '';
     $db->exec('BEGIN IMMEDIATE');
@@ -59,7 +59,7 @@ if ($action==='login') {
     if (!password_verify($password,$u['password'] ?? query('SELECT password FROM users LIMIT 1')->fetchColumn())
         || strlen($password)>72 || !$u || $u['role']!=='admin') {
         audit('denied');
-        reply(401);
+        reply(403,['code'=>'INVALID_CREDENTIALS']);
     }
     $db->beginTransaction();
     query('DELETE FROM sessions WHERE token=? OR seen<=? OR created<=?',[$key,$now-1800,$now-28800]);
@@ -76,18 +76,23 @@ if ($action==='login') {
             query('DELETE FROM sessions WHERE token=?',[$key]);
             audit('expired',$u['id']);
         }
-        reply(401,['expired'=>$raw!=='']);
+        $expired=$raw!=='';
+        if ($expired) setcookie($cookie,'',$flags+['expires'=>1]);
+        if ($action==='session') reply(200,['authenticated'=>false,'expired'=>$expired]);
+        reply(403,['code'=>$expired ? 'SESSION_EXPIRED' : 'AUTH_REQUIRED']);
     }
-    if ($u['role']!=='admin') reply(403);
+    if ($u['role']!=='admin') reply(403,['code'=>'FORBIDDEN']);
     if ($action!=='session') {
-        if (!hash_equals(hash_hmac('sha256','csrf',$raw),$p['csrf'] ?? '')) reply(403);
+        if (!is_string($p['csrf'] ?? null) || !hash_equals(hash_hmac('sha256','csrf',$raw),$p['csrf'])) {
+            reply(403,['code'=>'CSRF_INVALID']);
+        }
         if ($action==='logout') {
             query('DELETE FROM sessions WHERE token=?',[$key]);
             setcookie($cookie,'',$flags+['expires'=>1]);
             audit('logout',$u['id']);
-            reply(200);
+            reply(200,['authenticated'=>false]);
         }
-        if ($action!=='read') reply(403);
+        if ($action!=='read') reply(403,['code'=>'FORBIDDEN']);
         query('UPDATE sessions SET seen=? WHERE token=?',[$now,$key]);
         audit('read',$u['id']);
         define('OPERATIONS_READ',true);
@@ -95,4 +100,4 @@ if ($action==='login') {
         reply(200,operationsRecords($c,$p,$now)+['remaining'=>min(1800,$u['created']+28800-$now)]);
     }
 }
-reply(200,['remaining'=>min($u['created']+28800,$u['seen']+1800)-$now,'email'=>$u['email'],'csrf'=>hash_hmac('sha256','csrf',$raw)]);
+reply(200,['authenticated'=>true,'remaining'=>min($u['created']+28800,$u['seen']+1800)-$now,'email'=>$u['email'],'csrf'=>hash_hmac('sha256','csrf',$raw)]);

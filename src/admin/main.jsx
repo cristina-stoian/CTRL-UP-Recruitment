@@ -49,6 +49,9 @@ const defaults = {
   from: "",
   to: "",
 };
+function sessionEnded(error) {
+  return ["AUTH_REQUIRED", "SESSION_EXPIRED"].includes(error.code);
+}
 async function request(action, fields = {}) {
   const response = await fetch("/api/admin/index.php", {
     method: "POST",
@@ -82,7 +85,7 @@ function Login({ enter, message }) {
       setError(
         err.status === 429
           ? "Too many attempts. Try again in 15 minutes."
-          : err.status === 401
+          : err.code === "INVALID_CREDENTIALS"
             ? "Check your email and password."
             : "Sign-in unavailable.",
       );
@@ -239,8 +242,9 @@ function Workspace({ user, exit }) {
           })
           .catch((e) => {
             if (!active) return;
-            if ([401, 403].includes(e.status))
+            if (sessionEnded(e))
               exit("Session expired. Sign in again.");
+            else if (e.status === 403) exit("Access denied. Sign in again.");
             else warn("Could not load submissions.");
           }),
       240,
@@ -255,7 +259,8 @@ function Workspace({ user, exit }) {
       await request("logout", { csrf: user.csrf });
       exit("");
     } catch (e) {
-      if (e.status === 401) exit("");
+      if (sessionEnded(e)) exit("");
+      else if (e.code === "FORBIDDEN") exit("Access denied.");
       else warn("Sign out failed. Please retry.");
     }
   }
@@ -451,16 +456,11 @@ function App() {
   }
   useEffect(() => {
     request("session")
-      .then(enter)
-      .catch((e) =>
-        exit(
-          e.expired
-            ? "Session expired. Sign in again."
-            : e.status === 401
-              ? ""
-              : "Operations unavailable.",
-        ),
-      );
+      .then((session) => {
+        if (session.authenticated === true) enter(session);
+        else exit(session.expired ? "Session expired. Sign in again." : "");
+      })
+      .catch(() => exit("Operations unavailable."));
   }, []);
   return user === undefined ? null : user ? (
     <Workspace user={user} exit={exit} />
