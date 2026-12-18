@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-const pages = ['index','companies','candidates','approach','about','resources','contact','privacy','hiring-request','request-proposal','partnership','talent-network','book-a-call'];
+const pages = ['admin/index','index','companies','candidates','approach','about','resources','contact','privacy','hiring-request','request-proposal','partnership','talent-network','book-a-call'];
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, root, 'CTRLUP_');

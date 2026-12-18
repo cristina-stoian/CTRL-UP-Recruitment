@@ -4,6 +4,7 @@ declare(strict_types=1);
 // Merge these settings into your private legacy ctrlup-config.php.
 // Keep existing values for model, API version and analysis limits if already configured.
 return [
+    'operations_staging' => false,
     'anthropic_api_key' => 'REPLACE_WITH_ANTHROPIC_API_KEY',
     'hash_salt' => 'REPLACE_WITH_RANDOM_PRIVATE_SALT',
     'model' => 'claude-haiku-5-5',

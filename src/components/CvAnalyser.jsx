@@ -52,7 +52,7 @@ function AnalysisResults({result, onReset}) {
       {result.strengths.length > 0 && <section><h3>Strengths</h3><ul>{result.strengths.map((text, index) => <li key={index}>{text}</li>)}</ul></section>}
       {result.fixes.length > 0 && <section><h3>Recommendations</h3><ol>{result.fixes.map((text, index) => <li key={index}>{text}</li>)}</ol></section>}
       <p className="cv-sharing-status" role="status">{message}{sharing?.reference && <> Reference: <strong>{sharing.reference}</strong>.</>}</p>
-      <p className="fine-print">This AI feedback is advisory. CTRL-UP does not use this score to select, rank, or reject candidates. <a href="/privacy.html#cv-analysis">Privacy Policy</a></p>
+      <p className="fine-print">To withdraw sharing consent, email <a href="mailto:contact@ctrl-up.ro">contact@ctrl-up.ro</a>. This AI feedback is advisory. CTRL-UP does not use this score to select, rank, or reject candidates. <a href="/privacy.html#cv-analysis">Privacy Policy</a></p>
       <button type="button" className="btn btn-ghost" onClick={onReset}>Analyse another CV</button>
     </div>
   );
@@ -160,7 +160,12 @@ export function CvAnalyser() {
         <div>
           <p className="eyebrow">FREE AI-POWERED TOOL</p>
           <h2 id="cv-analyser-heading">Is your CV working for you?</h2>
-          <p className="lead">Discover your strengths and identify what you could improve with personalised AI-powered feedback.</p>
+          <p className="lead">Get a clearer understanding of your CV, discover your strengths and identify what you could improve.</p>
+          <ul className="cv-benefits">
+            <li>Personalised AI-powered feedback</li>
+            <li>Actionable recommendations</li>
+            <li>Free and confidential analysis</li>
+          </ul>
           <button ref={trigger} type="button" className="btn btn-primary" onClick={() => {
             reset();
             dialog.current.showModal();

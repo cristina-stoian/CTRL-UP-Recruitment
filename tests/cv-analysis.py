@@ -57,6 +57,9 @@ class Mock(BaseHTTPRequestHandler):
         pass
 
     def do_POST(self):
+        if self.path == '/fail':
+            self.send_error(503)
+            return
         message = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         pdf = base64.b64decode(message['messages'][0]['content'][0]['source']['data'])
         assert pdf.startswith(b'%PDF')
@@ -69,10 +72,10 @@ class Mock(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps({'content': [{'type': 'text', 'text': json.dumps(assessment)}]}).encode())
 
 
-def upload(url, pdf, share=False):
+def upload(url, pdf, share=False, consent="da"):
     boundary = 'ctrlupSyntheticFixture'
     parts = []
-    for name, value in [('consent', 'da'), ('privacyVersion', VERSION), ('share_cv_with_ctrlup', '1' if share else '0')]:
+    for name, value in [('consent', consent), ('privacyVersion', VERSION), ('share_cv_with_ctrlup', '1' if share else '0')]:
         parts.append(f'Content-Disposition: form-data; name="{name}"\r\n\r\n{value}'.encode())
     parts.append(b'Content-Disposition: form-data; name="cv"; filename="synthetic.pdf"\r\nContent-Type: application/pdf\r\n\r\n' + pdf)
     body = b''.join(b'--' + boundary.encode() + b'\r\n' + p + b'\r\n' for p in parts) + b'--' + boundary.encode() + b'--\r\n'
@@ -160,4 +163,36 @@ try {
         if LIVE:
             print('Synthetic profile', i+1, result['fixes'])
     assert upload(url,compressed)[0]==429
+    if not LIVE:
+        assert upload(url,compressed,consent='')[0]==400
+        # The synthetic transport has no network implementation.
+        (directory/'transport.php').write_text("""<?php
+namespace PHPMailer\\PHPMailer;
+#[\\AllowDynamicProperties]
+class PHPMailer {
+    const ENCRYPTION_SMTPS='ssl', ENCODING_BASE64='base64';
+    function isSMTP(){}
+    function setFrom(...$args){}
+    function addAddress($to){$this->to=$to;}
+    function addStringAttachment($pdf,...$args){$this->pdf=$pdf;}
+    function send(){
+        if ($this->to!=='contact@ctrl-up.ro'||$this->Subject!=='New candidate CV submission | CTRL-UP') return false;
+        file_put_contents(__DIR__.'/sent',$this->pdf,FILE_APPEND);
+        return !file_exists(__DIR__.'/fail');
+    }
+}""")
+        config.write_text(config.read_text().replace("'limit_per_ip_per_day'=>3","'limit_per_ip_per_day'=>10").replace("return [","""return [
+'candidate_privacy_approved'=>true,'cv_retention_days'=>1,
+'privacy_policy'=>['approved_version'=>privacy_terms()['version'],'effective_date'=>'2025-01-01',
+'controller'=>'test','address'=>'test','hosting'=>'test','transfers'=>'test','provider_retention'=>'test'],
+'composer_autoload'=>__DIR__.'/transport.php',
+'smtp'=>['host'=>'test.invalid','username'=>'test@example.org','password'=>'synthetic'],"""))
+        assert upload(url,compressed,True)[1]['cv_sharing']['status']=='sent'
+        assert upload(url,compressed,True)[1]['cv_sharing']['status']=='duplicate'
+        assert (directory/'sent').read_bytes()==compressed
+        (directory/'fail').touch()
+        status,result=upload(url,document(PROFILES[1]),True)
+        assert status==200 and result['ok'] and result['cv_sharing']['status']=='unconfirmed'
+        config.write_text(config.read_text().replace("getenv('CV_TEST_MOCK')","getenv('CV_TEST_MOCK').'fail'"))
+        assert upload(url,compressed)[0] in [502,503]
     print('PASS multipart validation, two analysis responses and quota;', 'live Anthropic' if LIVE else 'mock Anthropic')

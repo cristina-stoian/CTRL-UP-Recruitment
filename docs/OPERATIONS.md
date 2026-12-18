@@ -1,0 +1,69 @@
+# CTRL-UP Operations · Phase 1
+
+## Scope and separation
+
+Vite emits an independent /admin/index.html with React, Lucide and local CSS. The workspace uses in-memory navigation. Refresh returns to Overview. No marketing entry, telemetry, external fonts or third-party scripts are loaded. The admin directory supplies Apache/LiteSpeed headers and a directory index. Keep the existing root rules, staging Basic Auth and HTTPS redirect. Exempt /admin/ and /api/admin/ from public SPA rewrites, CDN and LiteSpeed caching. No production API access is implemented.
+
+The only API entry is POST /api/admin/index.php with same-origin JSON. It requires the exact staging HTTPS virtual host, a private opt-in and an initialized account store. Login and session bootstrap require the fixed Origin and JSON content type. Reads and logout additionally require a session-bound CSRF value in the body. The browser holds it in memory. There is no CORS grant. Each login issues a fresh random 256-bit host-only Secure, HttpOnly, SameSite=Strict cookie. SQLite stores its SHA-256 digest. The server checks current admin membership, 30 minutes since last read and eight hours since login. Logout deletes the session. Six attempts per source in 15 minutes include successful logins. Audit records contain event, epoch time, internal user ID when available and a keyed source digest. Restrict audit access and agree retention before operational use. Never log POST bodies, cookies or headers.
+
+## Hostinger staging after review
+
+1. Use the staging domain's SSH account. Keep production files, salts, credentials and data entirely separate. Verify PHP 8.3 with PDO SQLite, SQLite3, curl, openssl, mbstring, fileinfo, zip and SimpleXML. Check that CLI and web PHP match and that HTTPS is reported as on with SERVER_NAME staging.ctrl-up.ro. Disable display_errors. Keep root .htaccess and .htpasswd. Use only synthetic records for acceptance.
+2. Copy server/provision-admin.php by SFTP to the staging domain directory alongside ctrlup-config.php, outside public_html. CI only syncs dist, vendor and Composer metadata. Do not copy the repository into public_html. In SSH run the following from the staging account.
+
+```sh
+cd /home/u363815104/domains/staging.ctrl-up.ro
+umask 077
+mkdir -p ctrlup-data
+chmod 700 ctrlup-data
+chmod 600 ctrlup-config.php provision-admin.php
+php -m
+```
+
+3. Merge these keys into the existing private staging configuration. Preserve the existing unique random hash_salt of at least 32 characters. For a fresh install generate one privately with php -r 'echo bin2hex(random_bytes(32));'. Changing an existing salt affects deduplication and quotas. Match the actual existing private storage paths. CTRLUP_CANDIDATE_DATA_DIR takes precedence over candidate_data_dir.
+
+```php
+'operations_staging' => false,
+'data_dir' => __DIR__.'/ctrlup-data',
+'candidate_data_dir' => __DIR__.'/ctrlup-data/candidates',
+'allowed_origins' => ['https://staging.ctrl-up.ro'],
+```
+
+4. Provision from an interactive SSH terminal with a unique email and a generated 16–72 byte password entered at the hidden prompt. Replace the example address. This initializes operations-staging.sqlite with users, sessions and audit tables and inserts one administrator. Duplicate emails fail. PHP must own the private directories (0700) and database (0600).
+
+```sh
+php -l ctrlup-config.php
+php provision-admin.php "$PWD/ctrlup-config.php" operator@example.invalid
+chmod 600 ctrlup-data/operations-staging.sqlite
+```
+
+5. After review use the existing develop staging workflow. Verify public_html/admin/.htaccess was transferred. With the flag false, sign-in must be unavailable. Set operations_staging to true only in the private staging file. Visit https://staging.ctrl-up.ro/admin/ through Basic Auth. Verify no-store and noindex on the HTML and API, no analytics requests, a 401 for session bootstrap while signed out, rejection of incorrect credentials, cookie flags after login, refresh, UTC dates and counts against fixtures. Check Inbox search, details, logout and failed replay of the old session. Verify production cannot authenticate. Never weaken the host check for testing.
+6. To disable, set the flag false. To revoke all outstanding sessions before re-enabling, run the following from the same directory.
+
+```sh
+php -r '$c=require "ctrlup-config.php"; (new PDO("sqlite:".$c["data_dir"]."/operations-staging.sqlite"))->exec("DELETE FROM sessions");'
+```
+
+## Source definitions
+
+- recruitment/talent.sqlite and recruitment/enquiries.sqlite supply submissions by submitted UTC. Expired entries and document columns are excluded. Hiring, commercial proposal, recruitment partnership and company general contacts count as company enquiries.
+- Jooble registration-*/profile.json supplies explicitly registered unexpired profiles. Only selected contact and opportunity fields are returned. Total registrations counts retained Talent Network and Jooble records across all dates. New registrations uses the selected inclusive UTC range. These are submissions, so a person registering twice counts twice.
+- cv-consents.json supplies only unexpired sent receipts with affirmative sharing consent. The mixed ledger also holds consent decisions. Analysis results, PDFs and contact details are unavailable from these receipts. Other decisions are omitted.
+- recruitment/booking-google/bookings.sqlite supplies bookings by creation time. Upcoming meetings show up to five confirmed future starts across all dates. No Calendar calls, meeting URLs or management tokens.
+- Recent activity is submission activity. Overview defaults to 30 UTC days and shows the latest five active dates. Missing stores contribute no rows. Confirm paths before interpreting empty results. Filtering, sorting and pagination run in PHP over a per-request in-memory scan with 15 rows per page. Benchmark before increasing volume. No persisted index or submission copy.
+
+## Candidate analyser
+
+The React section reuses /api/analyze-cv.php and cv-sharing.php. Keep the existing private anthropic_api_key, model, api_version, limit_per_ip_per_day and limit_total_per_day. Confirm the configured model and version with the authorized provider account before live use. Keep cv_allow_active_pdf_analysis false. Set PHP upload_tmp_dir outside public_html with mode 0700, upload_max_filesize=5M and post_max_size=8M. CI installs server/composer.lock dependencies to the private vendor directory. Set composer_autoload to __DIR__.'/vendor/autoload.php'. For local development run npm run dev:php and npm run dev in separate terminals with synthetic configuration.
+
+Use smtp.host smtp.hostinger.com, smtp.port 465, smtp.encryption smtps (or 587 and starttls), smtp.username the authenticated mailbox address and smtp.password its private SMTP password. Keep the server recipient fixed at contact@ctrl-up.ro. Configure share_limit_per_ip_per_day and share_limit_total_per_day separately. Sharing requires candidate_privacy_approved true, approved positive cv_retention_days and a valid privacy_policy. SMTP acceptance does not guarantee inbox delivery. Review ambiguous sends manually. Schedule the existing consent purge per the privacy runbook and separately remove expired copies from mailbox, backups and exports.
+
+Obtain approval for privacy_policy.controller, address, hosting, transfers, provider_retention, effective_date and approved_version matching src/privacy-terms.json. Confirm actual Anthropic processing locations, retention and training terms, hosting and mail subprocessors, safeguards, withdrawal handling, consent evidence lifetime and mailbox deletion process. Analysis transmits the PDF to Anthropic. Optional sharing emails the original after successful analysis. No score goes to recruiters. See PRIVACY_AND_GDPR.md. No policy approval is implied.
+
+## Verification and next phase
+
+Run npm ci, npm run build -- --mode staging, node tests/operations.mjs, npm run build, node --test tests/*.test.js, php tests/career-gallery.test.php, php server/test-google-booking.php and python3 tests/cv-analysis.py. Use Node 22.13+ with node:sqlite, Chrome, PHP and qpdf. Browser fixtures use temporary private stores and a loopback-only router on port 18947 simulating staging HTTPS server variables. Never deploy the router. No live provider calls are required.
+
+Before any production access add WebAuthn or equivalent MFA after password verification and before session creation. Verify enrollment, recovery, revocation, per-role authorization, rate controls, log retention and hosting isolation. Use independent production configuration, session namespace and database only after review.
+
+Later introduce stable source-reference links to candidates and companies, company contacts and internal job orders. Each application joins one candidate to one internal order with its own stage history and interviews. External Jooble listing references remain separate. Link commercial opportunities to companies and contacts, and assign tasks to users. Scope notes and protected documents to authorized entities with audited access, retention and deletion. Keep audit events tied to acting users. No ATS or CRM schema is created here.
