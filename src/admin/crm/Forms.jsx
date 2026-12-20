@@ -1,3 +1,4 @@
+import { RelatedWork } from "../work/Workspace";
 import React, { useState } from "react";
 import { day, today, stamp } from "../ats/model";
 import {
@@ -235,6 +236,7 @@ export function Profile({ kind, r, data, timeline, open, edit, write, busy }) {
   return (
     <>
       <small>{r.id}</small>
+      {canEdit && <RelatedWork kind={kind} id={r.id} />}
       <div className="bar">
         {canEdit ? (
           <>

@@ -70,7 +70,7 @@ jobs:
           VITE_STAGING_GA4_ID: ${{ vars.STAGING_GA4_MEASUREMENT_ID }}
         run: npm run build -- --mode "$BUILD_MODE"
 
-      - name: Test Operations, ATS and CRM with isolated synthetic storage
+      - name: Test Operations, ATS, CRM and recruitment workflows with isolated synthetic storage
         run: |
           php -l server/purge-ats.php
           node tests/operations.mjs
@@ -81,6 +81,8 @@ jobs:
           test -f dist/admin/index.html
           test -f dist/api/admin/ats.php
           test -f dist/api/admin/crm.php
+          test -f dist/api/admin/work.php
+          test -f dist/api/admin/work-schema.php
           test -f dist/api/jobs.php
           test -f dist/api/analyze-cv.php
           test -f dist/api/candidates/register.php

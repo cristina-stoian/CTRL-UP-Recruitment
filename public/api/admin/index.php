@@ -92,14 +92,17 @@ if ($action==='login') {
             audit('logout',$u['id']);
             reply(200,['authenticated'=>false]);
         }
-        if (!in_array($action,['read','ats','crm'],true)) reply(403,['code'=>'FORBIDDEN']);
-        query('UPDATE sessions SET seen=? WHERE token=?',[$now,$key]);
-        audit('read',$u['id']);
+        if (!in_array($action,['read','ats','crm','work'],true)) reply(403,['code'=>'FORBIDDEN']);
+        $poll=$action==='work' && ($p['op'] ?? '')==='poll';
+        if (!$poll) {
+            query('UPDATE sessions SET seen=? WHERE token=?',[$now,$key]);
+            audit('read',$u['id']);
+        }
         define('OPERATIONS_READ',true);
-        if ($action==='ats' || $action==='crm') {
+        if ($action!=='read') {
             require __DIR__.'/ats.php';
             try {
-                reply(200,atsDispatch($p,$action==='crm')+['remaining'=>min(1800,$u['created']+28800-$now)]);
+                reply(200,operationsDispatch($p,$action)+['remaining'=>min($poll?$u['seen']+1800-$now:1800,$u['created']+28800-$now)]);
             } catch (DomainException $e) {
                 reply(422,['code'=>$e->getMessage()]);
             }

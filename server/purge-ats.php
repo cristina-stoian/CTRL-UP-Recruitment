@@ -17,6 +17,12 @@ if (is_file($crmFile)) {
     require $crmFile;
     $removed=crmPurge($db,time());
 }
+$workFile=$root.'/public_html/api/admin/work-schema.php';
+if (is_file($workFile)) {
+    require $workFile;
+    $workRemoved=workPurge($db,time());
+}
 $db->commit();
+if (isset($workRemoved)) echo "Expired operational records removed: $workRemoved\n";
 if (isset($removed)) echo "Expired CRM records removed: $removed\n";
 echo "Expired ATS profiles removed: $count\n";

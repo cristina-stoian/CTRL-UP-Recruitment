@@ -1,3 +1,4 @@
+import { testWork } from "./work.mjs";
 import { testCrm } from "./crm.mjs";
 import { testAts } from "./ats.mjs";
 import { chromium } from "@playwright/test";
@@ -87,6 +88,7 @@ try {
   await page.goto(origin + "/admin/");
   assert.equal((await call("ats", { op: "list" }))[0], 403);
   assert.equal((await call("crm", { op: "list" }))[0], 403);
+  assert.equal((await call("work", { op: "list" }))[0], 403);
   const signedOut = [200, { authenticated: false, expired: false }];
   assert.deepEqual(await call("session"), signedOut);
   assert.deepEqual(await call("read"), [403, { code: "AUTH_REQUIRED" }]);
@@ -257,6 +259,7 @@ try {
       "INSERT INTO submissions(reference,category,submitted,details,page) VALUES('ref-0','TALENT_NETWORK',?,'{}','test')",
     )
     .run(new Date().toISOString());
+  await testWork({ page, call, csrf, db, tmp, bookings });
   const summary = await read();
   assert.deepEqual(summary.unavailable, []);
   assert.equal((await read({ ascending: true })).rows[0].time, now - 86400);
@@ -280,6 +283,7 @@ try {
   writeFileSync(tmp + "/cv-consents.json", "[]");
   assert.deepEqual((await read()).unavailable, []);
   db.exec("UPDATE users SET role='disabled'");
+  assert.equal((await call("work", { op: "list", csrf }))[0], 403);
   assert.equal((await call("crm", { op: "list", csrf }))[0], 403);
   assert.equal((await call("ats", { op: "metrics", csrf }))[0], 403);
   assert.deepEqual(await call("read", filters), [403, { code: "FORBIDDEN" }]);

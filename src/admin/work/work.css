@@ -1,0 +1,196 @@
+header .bell {
+  margin-left: auto;
+  position: relative;
+}
+header .bell + details {
+  margin-left: 0;
+}
+.bell b {
+  background: var(--orange);
+  color: var(--dark);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.notices {
+  position: absolute;
+  z-index: 6;
+  top: 48px;
+  right: 0;
+  width: min(410px, 92vw);
+  max-height: 70vh;
+  overflow: auto;
+  background: var(--surface);
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  box-shadow: 0 12px 35px #0007;
+}
+.notices button,
+.relatedWork button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.notices .seen button {
+  color: var(--line);
+  font-weight: 400;
+}
+.notices .unread {
+  border-left: 3px solid var(--orange);
+}
+.relatedWork {
+  margin: 12px 0;
+  border-block: 1px solid var(--edge);
+  padding: 8px 0;
+}
+.relatedWork details button {
+  position: static;
+  width: 100%;
+  margin-top: 5px;
+}
+.relatedWork .bar {
+  margin-bottom: 0;
+}
+.workToast {
+  position: fixed;
+  bottom: 18px;
+  right: 20px;
+  z-index: 5;
+  background: var(--gray);
+  box-shadow: 0 10px 24px #0007;
+}
+.dailyStats,
+.dailyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.dailyGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dailyGrid h3 {
+  margin: 0 0 12px;
+}
+.work button[aria-pressed="true"] {
+  color: var(--dark);
+  background: var(--green);
+}
+.work .late {
+  color: var(--orange-soft);
+}
+.workCalendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.workCalendar.Agenda {
+  display: block;
+}
+.calendarDay {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  min-height: 98px;
+  border-radius: 6px;
+  padding: 5px;
+}
+.calendarDay.today {
+  border-color: var(--orange);
+}
+.calendarDay.outside {
+  background: var(--dark);
+}
+.dayLabel {
+  color: var(--line);
+  font-size: 12px;
+  padding: 5px;
+}
+.today .dayLabel {
+  color: var(--orange-soft);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+}
+.legend span,
+.workEntry {
+  border-left: 3px solid var(--tone, var(--line));
+  padding: 4px 8px;
+}
+.workEntry {
+  width: 100%;
+  min-width: 0;
+  margin: 4px 0;
+  background: var(--dark);
+  font-size: 12px;
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  color: var(--tone, var(--green));
+}
+.workEntry time,
+.workEntry small {
+  color: var(--line);
+  font-size: 11px;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.workEntry.booking,
+.legend .booking {
+  --tone: var(--green);
+}
+.workEntry.interview,
+.legend .interview {
+  --tone: var(--orange);
+}
+.workEntry.meeting,
+.legend .meeting {
+  --tone: #f5c6db;
+}
+.workEntry.task,
+.legend .task {
+  --tone: var(--yellow);
+}
+.workEntry.follow,
+.legend .follow {
+  --tone: #f1ebfc;
+}
+.work dialog .bar h2 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.work .atsForm > label {
+  display: block;
+}
+@media (max-width: 950px) {
+  .notices {
+    position: fixed;
+    top: 65px;
+    right: 4vw;
+  }
+  .dailyGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workCalendar:not(.Agenda) {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  .workCalendar:not(.Agenda) .calendarDay {
+    flex: 0 0 160px;
+    scroll-snap-align: start;
+  }
+}
+@media (max-width: 560px) {
+  .dailyStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .work .bar input,
+  .work .bar select {
+    max-width: 100%;
+    min-width: 0;
+  }
+}

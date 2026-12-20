@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  ClipboardList,
+  Files,
+  MessagesSquare,
   Building2,
   ContactRound,
   TrendingUp,
@@ -20,12 +23,23 @@ import {
   CalendarDays,
 } from "lucide-react";
 import "./operations.css";
+import {
+  WorkProvider,
+  BellMenu,
+  WorkSummary,
+  WorkPage,
+} from "./work/Workspace";
 import { CRM, CommercialMetrics, EnquiryActions } from "./crm/Workspace";
 import { Recruitment, PipelineMetrics, SubmissionActions } from "./recruitment";
 
 const groups = {
   Workspace: ["Overview", "Inbox"],
-  Recruitment: ["Candidates", "Job Orders", "Recruitment Pipeline"],
+  Recruitment: [
+    "Candidates",
+    "Job Orders",
+    "Recruitment Pipeline",
+    "Interviews",
+  ],
   "Business Development": ["Companies", "Contacts", "Sales Pipeline"],
   Operations: ["Calendar", "Tasks", "Documents"],
   Intelligence: ["Reports"],
@@ -37,6 +51,10 @@ const groups = {
   ],
 };
 const routes = {
+  Interviews: MessagesSquare,
+  Calendar: CalendarDays,
+  Tasks: ClipboardList,
+  Documents: Files,
   Companies: Building2,
   Contacts: ContactRound,
   "Sales Pipeline": TrendingUp,
@@ -229,6 +247,12 @@ function Summary({ data }) {
 function Workspace({ user, exit }) {
   const [view, setView] = useState("Overview"),
     [open, toggle] = useState(innerWidth > 800);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 801px)");
+    const resize = () => toggle(desktop.matches);
+    desktop.addEventListener("change", resize);
+    return () => desktop.removeEventListener("change", resize);
+  }, []);
   const [filter, set] = useState({
     ...defaults,
     from: stamp(Date.now() / 1000 - 29 * 86400).slice(0, 10),
@@ -246,6 +270,7 @@ function Workspace({ user, exit }) {
   }, [remaining]);
   const overview = view === "Overview";
   const recruitment = !overview && view !== "Inbox";
+  const [updates, bump] = useState(0);
   const authenticated = useCallback(
     async (action, op, payload = {}) => {
       try {
@@ -254,7 +279,8 @@ function Workspace({ user, exit }) {
           op,
           csrf: user.csrf,
         });
-        resetClock({ seconds: result.remaining });
+        if (op !== "poll") resetClock({ seconds: result.remaining });
+        if (action !== "work" && result.saved) bump((n) => n + 1);
         return result;
       } catch (e) {
         if (e.status === 403) exit("Session expired. Sign in again.");
@@ -269,6 +295,10 @@ function Workspace({ user, exit }) {
   );
   const crm = useCallback(
     (op, payload) => authenticated("crm", op, payload),
+    [authenticated],
+  );
+  const work = useCallback(
+    (op, payload) => authenticated("work", op, payload),
     [authenticated],
   );
   function change(values) {
@@ -318,218 +348,224 @@ function Workspace({ user, exit }) {
     }
   }
   return (
-    <div className="shell">
-      {open && (
-        <>
-          <div className="shade" onClick={() => toggle(false)} />
-          <aside>
+    <WorkProvider api={work} view={view} updates={updates}>
+      <div className="shell">
+        {open && (
+          <>
+            <div className="shade" onClick={() => toggle(false)} />
+            <aside>
+              <button
+                className="mobileClose"
+                aria-label="Close navigation"
+                onClick={() => toggle(false)}
+              >
+                <X />
+              </button>
+              <Brand />
+              {Object.entries(groups).map(
+                ([name, items]) =>
+                  items.some((i) => routes[i]) && (
+                    <nav key={name}>
+                      <small>{name}</small>
+                      {items.map((i) => {
+                        const Icon = routes[i];
+                        return (
+                          Icon && (
+                            <button
+                              key={i}
+                              aria-current={view === i ? "page" : undefined}
+                              onClick={() => visit(i)}
+                            >
+                              <Icon />
+                              {i}
+                            </button>
+                          )
+                        );
+                      })}
+                    </nav>
+                  ),
+              )}
+            </aside>
+          </>
+        )}
+        <main>
+          <header>
             <button
-              className="mobileClose"
-              aria-label="Close navigation"
-              onClick={() => toggle(false)}
+              aria-label="Toggle navigation"
+              aria-expanded={open}
+              onClick={() => toggle(!open)}
             >
-              <X />
+              <PanelLeft />
             </button>
-            <Brand />
-            {Object.entries(groups).map(
-              ([name, items]) =>
-                items.some((i) => routes[i]) && (
-                  <nav key={name}>
-                    <small>{name}</small>
-                    {items.map((i) => {
-                      const Icon = routes[i];
-                      return (
-                        Icon && (
-                          <button
-                            key={i}
-                            aria-current={view === i ? "page" : undefined}
-                            onClick={() => visit(i)}
-                          >
-                            <Icon />
-                            {i}
-                          </button>
-                        )
-                      );
-                    })}
-                  </nav>
-                ),
-            )}
-          </aside>
-        </>
-      )}
-      <main>
-        <header>
-          <button
-            aria-label="Toggle navigation"
-            aria-expanded={open}
-            onClick={() => toggle(!open)}
-          >
-            <PanelLeft />
-          </button>
-          <span>Workspace / {view}</span>
-          <details>
-            <summary>
-              {user.email}
-              <ChevronDown />
-            </summary>
-            <button onClick={logout}>
-              <LogOut /> Sign out
-            </button>
-          </details>
-        </header>
-        <article>
-          {recruitment ? (
-            <>
-              {error && <p role="alert">{error}</p>}
-              {groups["Business Development"].includes(view) ? (
-                <CRM key={view} view={view} crm={crm} />
-              ) : (
-                <Recruitment key={view} view={view} ats={ats} />
-              )}
-            </>
-          ) : (
-            <>
-              <div className="bar">
-                <h1>{view}</h1>
-                {["from", "to"].map((k) => (
-                  <label key={k}>
-                    {k}
-                    <input
-                      type="date"
-                      value={filter[k]}
-                      onChange={(e) => change({ [k]: e.target.value })}
-                    />
-                  </label>
-                ))}
-              </div>
-              {!overview && (
+            <span>Workspace / {view}</span>
+            <BellMenu />
+            <details>
+              <summary>
+                {user.email}
+                <ChevronDown />
+              </summary>
+              <button onClick={logout}>
+                <LogOut /> Sign out
+              </button>
+            </details>
+          </header>
+          <article>
+            {recruitment ? (
+              <>
+                {error && <p role="alert">{error}</p>}
+                {groups.Operations.includes(view) || view === "Interviews" ? (
+                  <WorkPage view={view} />
+                ) : groups["Business Development"].includes(view) ? (
+                  <CRM key={view} view={view} crm={crm} />
+                ) : (
+                  <Recruitment key={view} view={view} ats={ats} />
+                )}
+              </>
+            ) : (
+              <>
                 <div className="bar">
-                  <input
-                    type="search"
-                    aria-label="Search"
-                    placeholder="Search submissions"
-                    value={filter.search}
-                    onChange={(e) => change({ search: e.target.value })}
-                  />
-                  <select
-                    aria-label="Category"
-                    value={filter.category}
-                    onChange={(e) => change({ category: e.target.value })}
-                  >
-                    <option value="">All categories</option>
-                    {Object.entries(categories).map(([v, n]) => (
-                      <option key={v} value={v}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    onClick={() => change({ ascending: !filter.ascending })}
-                  >
-                    <ArrowDownUp />
-                    {filter.ascending ? "Oldest" : "Newest"} first
-                  </button>
+                  <h1>{view}</h1>
+                  {["from", "to"].map((k) => (
+                    <label key={k}>
+                      {k}
+                      <input
+                        type="date"
+                        value={filter[k]}
+                        onChange={(e) => change({ [k]: e.target.value })}
+                      />
+                    </label>
+                  ))}
                 </div>
-              )}
-              {error && <p role="alert">{error}</p>}
-              {!data && !error && "Loading…"}
-              {data && (
-                <>
-                  {data.unavailable.length > 0 && (
-                    <p role="status" className="coverage">
-                      Partial results. Missing or unreadable sources include{" "}
-                      {data.unavailable.join(", ")}.
-                    </p>
-                  )}
-                  {overview && (
-                    <>
-                      <Summary data={data} />
-                      <PipelineMetrics ats={ats} />
-                      <CommercialMetrics crm={crm} />
-                    </>
-                  )}
-                  <section>
-                    <div className="bar">
-                      <h2>
-                        {overview
-                          ? "Recent submissions"
-                          : data.count + " submissions"}
-                      </h2>
-                      {overview && (
-                        <button onClick={() => visit("Inbox")}>
-                          Open inbox <ArrowRight />
-                        </button>
+                {!overview && (
+                  <div className="bar">
+                    <input
+                      type="search"
+                      aria-label="Search"
+                      placeholder="Search submissions"
+                      value={filter.search}
+                      onChange={(e) => change({ search: e.target.value })}
+                    />
+                    <select
+                      aria-label="Category"
+                      value={filter.category}
+                      onChange={(e) => change({ category: e.target.value })}
+                    >
+                      <option value="">All categories</option>
+                      {Object.entries(categories).map(([v, n]) => (
+                        <option key={v} value={v}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      onClick={() => change({ ascending: !filter.ascending })}
+                    >
+                      <ArrowDownUp />
+                      {filter.ascending ? "Oldest" : "Newest"} first
+                    </button>
+                  </div>
+                )}
+                {error && <p role="alert">{error}</p>}
+                {!data && !error && "Loading…"}
+                {data && (
+                  <>
+                    {data.unavailable.length > 0 && (
+                      <p role="status" className="coverage">
+                        Partial results. Missing or unreadable sources include{" "}
+                        {data.unavailable.join(", ")}.
+                      </p>
+                    )}
+                    {overview && (
+                      <>
+                        <WorkSummary />
+                        <Summary data={data} />
+                        <PipelineMetrics ats={ats} />
+                        <CommercialMetrics crm={crm} />
+                      </>
+                    )}
+                    <section>
+                      <div className="bar">
+                        <h2>
+                          {overview
+                            ? "Recent submissions"
+                            : data.count + " submissions"}
+                        </h2>
+                        {overview && (
+                          <button onClick={() => visit("Inbox")}>
+                            Open inbox <ArrowRight />
+                          </button>
+                        )}
+                      </div>
+                      <div className="scroll">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Received · UTC</th>
+                              <th>Category</th>
+                              <th>Contact</th>
+                              <th>Reference</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {data.rows.slice(0, overview ? 5 : 15).map((r) => {
+                              const d = r.details;
+                              return (
+                                <tr key={r.ref} onClick={() => select(r)}>
+                                  <td>{stamp(r.time)}</td>
+                                  <td>{categories[r.type]}</td>
+                                  <td>
+                                    {d.fullName ||
+                                      d.Name ||
+                                      d.name ||
+                                      d["Full name"] ||
+                                      [d["First name"], d["Last name"]]
+                                        .filter(Boolean)
+                                        .join(" ") ||
+                                      d.company ||
+                                      d.email ||
+                                      "—"}
+                                  </td>
+                                  <td>
+                                    <button>{r.ref}</button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                      {!data.count && (
+                        <p>No matching submissions in the available records.</p>
                       )}
-                    </div>
-                    <div className="scroll">
-                      <table>
-                        <thead>
-                          <tr>
-                            <th>Received · UTC</th>
-                            <th>Category</th>
-                            <th>Contact</th>
-                            <th>Reference</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {data.rows.slice(0, overview ? 5 : 15).map((r) => {
-                            const d = r.details;
-                            return (
-                              <tr key={r.ref} onClick={() => select(r)}>
-                                <td>{stamp(r.time)}</td>
-                                <td>{categories[r.type]}</td>
-                                <td>
-                                  {d.fullName ||
-                                    d.Name ||
-                                    d.name ||
-                                    d["Full name"] ||
-                                    [d["First name"], d["Last name"]]
-                                      .filter(Boolean)
-                                      .join(" ") ||
-                                    d.company ||
-                                    d.email ||
-                                    "—"}
-                                </td>
-                                <td>
-                                  <button>{r.ref}</button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                    {!data.count && (
-                      <p>No matching submissions in the available records.</p>
-                    )}
-                    {!overview && (
-                      <footer>
-                        <button
-                          disabled={filter.page === 1}
-                          onClick={() => change({ page: filter.page - 1 })}
-                        >
-                          Previous
-                        </button>
-                        {filter.page}
-                        <button
-                          disabled={filter.page * 15 >= data.count}
-                          onClick={() => change({ page: filter.page + 1 })}
-                        >
-                          Next
-                        </button>
-                      </footer>
-                    )}
-                  </section>
-                </>
-              )}
-            </>
-          )}
-        </article>
-      </main>
-      {row && (
-        <Details crm={crm} ats={ats} row={row} close={() => select(null)} />
-      )}
-    </div>
+                      {!overview && (
+                        <footer>
+                          <button
+                            disabled={filter.page === 1}
+                            onClick={() => change({ page: filter.page - 1 })}
+                          >
+                            Previous
+                          </button>
+                          {filter.page}
+                          <button
+                            disabled={filter.page * 15 >= data.count}
+                            onClick={() => change({ page: filter.page + 1 })}
+                          >
+                            Next
+                          </button>
+                        </footer>
+                      )}
+                    </section>
+                  </>
+                )}
+              </>
+            )}
+          </article>
+        </main>
+        {row && (
+          <Details crm={crm} ats={ats} row={row} close={() => select(null)} />
+        )}
+      </div>
+    </WorkProvider>
   );
 }
 function App() {

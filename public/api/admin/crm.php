@@ -266,7 +266,7 @@ function crmSave(array $p,array $state,string $op): string {
     return $id;
 }
 
-function crmResult(array $p): array {
+function crmResult(array $p,?array $ats=null): array {
     global $now;
     $op=atsText($p,'op');
     $state=[];
@@ -322,7 +322,7 @@ function crmResult(array $p): array {
     $summary=compact('counts','amounts','today');
     if ($op==='metrics') return $summary;
     $jobs=[];
-    $ats=atsState();
+    $ats??=atsState();
     $opportunities=query('SELECT job,opportunity FROM crm_jobs')->fetchAll(PDO::FETCH_KEY_PAIR);
     foreach ($ats['jobs'] as $id=>$job) {
         $jobs[$id]=array_intersect_key($job,array_flip(['id','revision','title','company','company_ref','status','archived']))+

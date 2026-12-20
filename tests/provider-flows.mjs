@@ -147,6 +147,13 @@ try {
     0,
   );
   await admin.keyboard.press("Escape");
+  await admin.getByRole("button", { name: "Documents", exact: true }).click();
+  await admin.getByRole("button", { name: "Private CV", exact: true }).click();
+  const record = admin.locator("dialog[open]");
+  await record.getByText("Private source · access disabled").waitFor();
+  assert.equal(await record.locator("a, input[type=file]").count(), 0);
+  assert.equal(await record.getByRole("button", { name: /download/i }).count(), 0);
+  await admin.keyboard.press("Escape");
   for (const share of [false, true]) {
     await page.locator(".cv-promo button").click();
     await page.locator("#cv-pdf").setInputFiles(dir + "/cv.pdf");

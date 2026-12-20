@@ -1,10 +1,14 @@
-# CTRL-UP Operations · Phases 1–3
+# CTRL-UP Operations · Phases 1–4
 
 ## Scope and separation
 
 Vite emits an independent /admin/index.html with React, Lucide and local CSS. The workspace uses in-memory navigation. Refresh returns to Overview. No marketing entry, telemetry, external fonts or third-party scripts are loaded. The admin directory supplies Apache/LiteSpeed headers and a directory index. Keep the existing root rules, staging Basic Auth and HTTPS redirect. Exempt /admin/ and /api/admin/ from public SPA rewrites, CDN and LiteSpeed caching. No production API access is implemented.
 
 The only API entry is POST /api/admin/index.php with same-origin JSON. It requires the exact staging HTTPS virtual host, a private opt-in and an initialized account store. Login and session bootstrap require the fixed Origin and JSON content type. Reads and logout additionally require a session-bound CSRF value in the body. The browser holds it in memory. There is no CORS grant. Each login issues a fresh random 256-bit host-only Secure, HttpOnly, SameSite=Strict cookie. SQLite stores its SHA-256 digest. The server checks current admin membership, 30 minutes since last read and eight hours since login. Logout deletes the session. Six attempts per source in 15 minutes include successful logins. Audit records contain event, epoch time, internal user ID when available and a keyed source digest. Restrict audit access and agree retention before operational use. Never log POST bodies, cookies or headers.
+
+## Phase 4 recruitment operations
+
+[Recruitment Operations](RECRUITMENT_OPERATIONS.md) covers Calendar, Tasks, Interviews, Documents, Overview and internal notifications. The first authenticated work request installs the additive schema. Keep the existing private configuration and hourly cleanup schedule. Background polling checks authorization and CSRF without extending session inactivity limits. Internal appointments do not send invitations. Document access remains disabled.
 
 ## Phase 2 recruitment
 
@@ -98,4 +102,4 @@ Run npm ci, npm run build -- --mode staging, node tests/operations.mjs, node --t
 
 Before any production access add WebAuthn or equivalent MFA after password verification and before session creation. Verify enrollment, recovery, revocation, per-role authorization, rate controls, log retention and hosting isolation. Use independent production configuration, session namespace and database only after review.
 
-The ATS and CRM regression tests run inside tests/operations.mjs after the Vite build in CI. The staging workflow also copies server/purge-ats.php outside public_html. Keep the private cleanup schedule separate from the public submission retention jobs. Explicit CRM links use the reserved ATS company reference. Public submission storage stays separate. Automated communications and accounting are outside this release.
+The ATS, CRM and recruitment operations regression tests run inside tests/operations.mjs after the Vite build in CI. The staging workflow also copies server/purge-ats.php outside public_html. Keep the private cleanup schedule separate from the public submission retention jobs. Explicit CRM links use the reserved ATS company reference. Public submission storage stays separate. Automated communications and accounting are outside this release.

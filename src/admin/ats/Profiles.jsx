@@ -1,3 +1,4 @@
+import { RelatedWork } from "../work/Workspace";
 import React, { useState } from "react";
 import { Pencil, Archive, ArrowRight } from "lucide-react";
 import {
@@ -197,6 +198,7 @@ export function Details({ kind, detail, data, open, edit, save, busy }) {
   return (
     <>
       <small>{r.id}</small>
+      {!locked && <RelatedWork kind={kind} id={r.id} />}
       <div className="bar">
         {locked ? (
           <span>Archived</span>
